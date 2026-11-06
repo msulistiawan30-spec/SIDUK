@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIDUK - Portal Resmi Buku Induk Digital Peserta Didik</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            siduk: {
+              navy: '#0b132b',
+              sidebar: '#0d1b2a',
+              card: '#1c2541',
+              primary: '#0284c7',
+              accent: '#38bdf8'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Styling scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    
+    /* Format Cetak Kertas A4 Standar Buku Induk */
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 15mm; }
+      .no-print { display: none !important; }
+    }
+    .page-sheet {
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      border: 1px solid #e2e8f0;
+      background: white;
+      min-height: 297mm;
+      width: 210mm;
+      margin: 0 auto;
+      padding: 15mm 20mm;
+      box-sizing: border-box;
+      font-size: 11pt;
+      line-height: 1.4;
+      color: #000;
+    }
+  </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 antialiased font-sans flex flex-col min-h-screen">
+
+  <!-- ==================== HALAMAN LOGIN (Page 1) ==================== -->
+  <div id="login-view" class="fixed inset-0 z-50 bg-[#0f172a] flex flex-col md:flex-row">
+    <!-- Panel Kiri: Identitas Aplikasi -->
+    <div class="md:w-1/2 p-8 md:p-14 flex flex-col justify-between bg-gradient-to-br from-[#09101d] via-[#0d1b2a] to-[#1e293b] text-white border-b md:border-b-0 md:border-r border-slate-800">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 bg-sky-950 text-sky-400 border border-sky-800 text-xs font-semibold rounded-full uppercase tracking-wider mb-8">
+          <i class="fa-solid fa-graduation-cap"></i> Jenjang Sekolah Menengah Kejuruan (SMK)
+        </div>
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-12 h-12 bg-sky-600 rounded-xl flex items-center justify-center text-2xl shadow-lg shadow-sky-600/30">
+            <i class="fa-solid fa-book-bookmark text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight">SMK NEGERI 1 DEMO NUSANTARA</h1>
+            <p class="text-xs text-slate-400">Sistem Informasi Akademik & Portal Resmi Buku Induk Digital</p>
+          </div>
+        </div>
+        <ul class="mt-8 space-y-3 text-sm text-slate-300">
+          <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-sky-400 text-xs"></i> Buku Induk Peserta Didik & Klapper Otomatis</li>
+          <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-sky-400 text-xs"></i> Rekapitulasi Nilai & Deskripsi CP Kurikulum Merdeka</li>
+          <li class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-sky-400 text-xs"></i> Arsip Kelulusan, Transkrip & Validasi Berkas Official</li>
+        </ul>
+      </div>
+
+      <div class="mt-8 pt-6 border-t border-slate-800/80">
+        <div class="flex flex-wrap items-center gap-1 text-[11px] text-slate-400 mb-3">
+          <span class="font-medium text-slate-300 mr-2"><i class="fa-solid fa-school text-sky-400"></i> Dukungan 7 Jenjang:</span>
+          <span class="bg-slate-800 px-2 py-0.5 rounded border border-slate-700">SD</span>
+          <span class="bg-slate-800 px-2 py-0.5 rounded border border-slate-700">SMP</span>
+          <span class="bg-slate-800 px-2 py-0.5 rounded border border-slate-700">MTs</span>
+          <span class="bg-slate-800 px-2 py-0.5 rounded border border-slate-700">SMA</span>
+          <span class="bg-slate-800 px-2 py-0.5 rounded border border-slate-700">MA</span>
+          <span class="bg-sky-600 text-white px-2 py-0.5 rounded font-bold">SMK</span>
+        </div>
+        <p class="text-xs text-slate-500"><i class="fa-solid fa-location-dot mr-1"></i> NPSN: 20106770 • Kota Nusantara, Kalimantan Timur</p>
+      </div>
+    </div>
+
+    <!-- Panel Kanan: Form Login -->
+    <div class="md:w-1/2 p-8 md:p-16 flex flex-col justify-center bg-white text-slate-800">
+      <div class="max-w-md w-full mx-auto">
+        <h2 class="text-3xl font-extrabold text-slate-900 mb-1">Selamat Datang 👋</h2>
+        <p class="text-sm text-slate-500 mb-8">Silakan masuk menggunakan akun Administrator / Operator Sekolah untuk mengelola Buku Induk.</p>
+        
+        <form onsubmit="doLogin(event)" class="space-y-5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Nama Pengguna / Username</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <i class="fa-solid fa-user text-sm"></i>
+              </span>
+              <input type="text" id="login-user" value="admin" required class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition" placeholder="Masukkan username">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Kata Sandi / Password</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <i class="fa-solid fa-lock text-sm"></i>
+              </span>
+              <input type="password" id="login-pass" value="password" required class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 focus:bg-white transition" placeholder="••••••••">
+              <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                <i class="fa-regular fa-eye text-sm" id="eye-icon"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full mt-4 py-3 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm rounded-lg shadow-lg shadow-sky-600/30 flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+            MASUK KE SISTEM <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+
+        <p class="text-xs text-center text-slate-400 mt-12">
+          Copyright © 2026 SMK NEGERI 1 DEMO NUSANTARA<br>
+          Powered by <strong class="text-slate-600">Syntax Trust</strong>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APLIKASI UTAMA (DASHBOARD & ALL MENUS) ==================== -->
+  <div id="app-view" class="flex-1 flex flex-col md:flex-row min-h-screen">
+    
+    <!-- SIDEBAR NAVIGASI (Halaman 3) -->
+    <aside id="app-sidebar" class="w-72 bg-[#0d1b2a] text-slate-300 flex-shrink-0 flex flex-col border-r border-slate-800">
+      <!-- Identitas Singkat Sekolah -->
+      <div class="p-4 border-b border-slate-800 flex items-center gap-3 bg-[#09111c]">
+        <div class="w-10 h-10 bg-sky-500/10 border border-sky-500/30 text-sky-400 rounded-lg flex items-center justify-center font-bold text-xl">
+          <i class="fa-solid fa-school"></i>
+        </div>
+        <div class="overflow-hidden">
+          <h2 class="text-xs font-bold text-white truncate tracking-wide">SMK NEGERI 1 DEMO N...</h2>
+          <span class="inline-flex items-center gap-1 text-[10px] text-sky-400 font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Administrator Sistem
+          </span>
+        </div>
+      </div>
+
+      <!-- Quick Switcher Jenjang Aktif -->
+      <div class="px-4 py-2 bg-slate-900/60 border-b border-slate-800/60 flex items-center justify-between text-xs">
+        <span class="text-slate-400 text-[11px]">JENJANG AKTIF:</span>
+        <span class="px-2 py-0.5 bg-sky-500/20 text-sky-300 rounded border border-sky-500/30 font-semibold text-[10px]">SMK (Kurikulum Merdeka)</span>
+      </div>
+
+      <!-- List Menu Navigasi Lengkap Sesuai PDF Halaman 3 -->
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-6 text-xs">
+        <div>
+          <button onclick="switchMenu('dashboard')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition active-menu bg-sky-600 text-white">
+            <i class="fa-solid fa-chart-pie w-4 text-center"></i> <span>Dashboard Overview</span>
+          </button>
+          <button onclick="switchMenu('profil')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition mt-1">
+            <i class="fa-solid fa-user-circle w-4 text-center"></i> <span>Profil Saya</span>
+          </button>
+        </div>
+
+        <!-- OPERASIONAL DATA -->
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">OPERASIONAL DATA</div>
+          <div class="space-y-1">
+            <button onclick="switchMenu('siswa')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-users w-4 text-center"></i> <span>Manajemen Peserta Didik</span>
+            </button>
+            <button onclick="switchMenu('kelas')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-chalkboard w-4 text-center"></i> <span>Manajemen Kelas</span>
+            </button>
+            <button onclick="switchMenu('keahlian')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-diagram-project w-4 text-center"></i> <span>Program Keahlian</span>
+            </button>
+            <button onclick="switchMenu('mapel')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-book w-4 text-center"></i> <span>Mata Pelajaran</span>
+            </button>
+            <button onclick="switchMenu('tp')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-bullseye w-4 text-center"></i> <span>Tujuan Pembelajaran (TP)</span>
+            </button>
+            <button onclick="switchMenu('nilai')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-file-pen w-4 text-center"></i> <span>Penilaian & Rapor</span>
+            </button>
+            <button onclick="switchMenu('pkl')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-building-wheat w-4 text-center"></i> <span>Manajemen PKL</span>
+            </button>
+            <button onclick="switchMenu('ukk')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-award w-4 text-center"></i> <span>Manajemen UKK</span>
+            </button>
+            <button onclick="switchMenu('mutasi')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-arrow-right-arrow-left w-4 text-center"></i> <span>Manajemen Mutasi</span>
+            </button>
+            <button onclick="switchMenu('kelulusan')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-user-graduate w-4 text-center"></i> <span>Manajemen Kelulusan</span>
+            </button>
+            <button onclick="switchMenu('kenaikan-massal')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-turn-up w-4 text-center"></i> <span>Kenaikan Kelas Massal</span>
+            </button>
+            <button onclick="switchMenu('tracer')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-compass w-4 text-center"></i> <span>Tracer Alumni</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ARSIP & PELAPORAN -->
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">ARSIP & PELAPORAN</div>
+          <div class="space-y-1">
+            <button onclick="switchMenu('arsip-alumni')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-box-archive w-4 text-center"></i> <span>Arsip Alumni & Mutasi</span>
+            </button>
+            <button onclick="switchMenu('pusat-cetak')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-print w-4 text-center"></i> <span>Cetak Laporan Induk</span>
+            </button>
+            <button onclick="switchMenu('buku-pemeriksaan')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-clipboard-check w-4 text-center"></i> <span>Buku Pemeriksaan</span>
+            </button>
+            <button onclick="switchMenu('smart-checklist')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-list-check w-4 text-center"></i> <span>Smart Checklist</span>
+            </button>
+            <button onclick="switchMenu('register-induk')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-arrow-down-1-9 w-4 text-center"></i> <span>Register Buku Induk</span>
+            </button>
+            <button onclick="switchMenu('buku-klapper')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-font w-4 text-center"></i> <span>Buku Klapper</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SISTEM APLIKASI -->
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">SISTEM APLIKASI</div>
+          <div class="space-y-1">
+            <button onclick="switchMenu('template-dokumen')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-file-word w-4 text-center"></i> <span>Template Dokumen</span>
+            </button>
+            <button onclick="switchMenu('manajemen-pengguna')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-user-gear w-4 text-center"></i> <span>Manajemen Pengguna</span>
+            </button>
+            <button onclick="switchMenu('rbac')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-shield-halved w-4 text-center"></i> <span>Hak Akses & Role (RBAC)</span>
+            </button>
+            <button onclick="switchMenu('pengaturan')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-sliders w-4 text-center"></i> <span>Konfigurasi Instansi</span>
+            </button>
+            <button onclick="switchMenu('maintenance')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-wrench w-4 text-center"></i> <span>Power Tools & Maintenance</span>
+            </button>
+            <button onclick="switchMenu('audit-log')" class="menu-item w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition">
+              <i class="fa-solid fa-clock-rotate-left w-4 text-center"></i> <span>Audit Log Sistem</span>
+            </button>
+            <button onclick="doLogout()" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg font-medium text-red-400 hover:bg-red-500/10 transition mt-4">
+              <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> <span>Logout Sesi</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- CONTENT WRAPPER -->
+    <main class="flex-1 flex flex-col overflow-y-auto max-h-screen">
+      
+      <!-- Topbar Header (Page 2 / Page 3) -->
+      <header class="bg-white border-b border-slate-200 px-4 md:px-8 py-3 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-3 flex-1 max-w-md">
+          <button onclick="toggleMobileSidebar()" class="md:hidden text-slate-600 p-2">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <div class="relative w-full">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+            <input type="text" placeholder="Cari Nama / NISN Siswa..." class="w-full pl-9 pr-4 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500">
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4 text-xs">
+          <!-- Jenjang Pill -->
+          <div class="hidden sm:flex items-center gap-1.5 bg-sky-50 text-sky-700 px-2.5 py-1 rounded-md border border-sky-200 font-semibold">
+            <i class="fa-solid fa-school text-sky-600"></i> Jenjang: SMK
+          </div>
+          <!-- Clock & Date -->
+          <div class="hidden md:flex items-center gap-2 text-slate-500 font-mono text-[11px] bg-slate-100 px-3 py-1 rounded border border-slate-200">
+            <i class="fa-regular fa-calendar"></i> 02 Oct 2026
+            <i class="fa-regular fa-clock ml-2"></i> <span id="live-clock">15:20:00</span>
+          </div>
+          <!-- Mode Presentasi -->
+          <button class="hidden lg:flex items-center gap-1.5 px-3 py-1 bg-slate-800 text-white rounded text-[11px] hover:bg-slate-900 font-medium">
+            <i class="fa-solid fa-tv"></i> MODE PRESENTASI
+          </button>
+        </div>
+      </header>
+
+      <!-- DYNAMIC CONTENT SECTIONS -->
+      <div class="p-4 md:p-8 flex-1 space-y-6">
+
+        <!-- ================= SECTION: DASHBOARD (Page 2-6) ================= -->
+        <section id="sec-dashboard" class="menu-section space-y-6">
+          <div class="flex items-center justify-between">
+            <h1 class="text-xl font-bold text-slate-800">Dashboard Overview</h1>
+            <button onclick="openReleaseModal()" class="text-xs bg-sky-100 text-sky-700 px-3 py-1.5 rounded-lg border border-sky-300 font-semibold hover:bg-sky-200 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-bullhorn text-sky-600"></i> Apa yang Baru di v1.2.0?
+            </button>
+          </div>
+
+          <!-- 4 Kartu Metrik Utama -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Peserta Didik -->
+            <div class="bg-gradient-to-br from-sky-500 to-sky-600 rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="text-3xl font-extrabold">32</span>
+                <p class="text-xs text-sky-100 font-medium mt-1">Total Peserta Didik</p>
+              </div>
+              <button onclick="switchMenu('siswa')" class="mt-4 text-[11px] font-semibold text-white/90 hover:text-white flex items-center gap-1">
+                Lihat Detail <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </button>
+            </div>
+            <!-- Program Keahlian -->
+            <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="text-3xl font-extrabold">4</span>
+                <p class="text-xs text-emerald-100 font-medium mt-1">Program Keahlian</p>
+              </div>
+              <button onclick="switchMenu('keahlian')" class="mt-4 text-[11px] font-semibold text-white/90 hover:text-white flex items-center gap-1">
+                Lihat Detail <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </button>
+            </div>
+            <!-- Total Nilai -->
+            <div class="bg-gradient-to-br from-amber-500 to-amber-600 rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="text-3xl font-extrabold">48</span>
+                <p class="text-xs text-amber-100 font-medium mt-1">Total Nilai Terinput</p>
+              </div>
+              <button onclick="switchMenu('nilai')" class="mt-4 text-[11px] font-semibold text-white/90 hover:text-white flex items-center gap-1">
+                Lihat Detail <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </button>
+            </div>
+            <!-- Log Berkas -->
+            <div class="bg-gradient-to-br from-rose-500 to-rose-600 rounded-xl p-4 text-white shadow-sm flex flex-col justify-between">
+              <div>
+                <span class="text-3xl font-extrabold">0</span>
+                <p class="text-xs text-rose-100 font-medium mt-1">Log Berkas Bermasalah</p>
+              </div>
+              <button onclick="switchMenu('smart-checklist')" class="mt-4 text-[11px] font-semibold text-white/90 hover:text-white flex items-center gap-1">
+                Lihat Detail <i class="fa-solid fa-arrow-right text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Statistik Kurikulum Merdeka & Integritas Data -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Box Kurikulum Merdeka (Page 3) -->
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+              <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-star text-amber-500"></i> Statistik Kurikulum Merdeka
+              </h3>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="p-3 bg-purple-50 border border-purple-100 rounded-lg">
+                  <span class="text-slate-500 text-[11px]">TOTAL FASE E</span>
+                  <div class="text-xl font-bold text-purple-700">12</div>
+                </div>
+                <div class="p-3 bg-pink-50 border border-pink-100 rounded-lg">
+                  <span class="text-slate-500 text-[11px]">TOTAL FASE F</span>
+                  <div class="text-xl font-bold text-pink-700">20</div>
+                </div>
+                <div class="p-3 bg-teal-50 border border-teal-100 rounded-lg">
+                  <span class="text-slate-500 text-[11px]">PROJEK P5 AKTIF</span>
+                  <div class="text-xl font-bold text-teal-700">3</div>
+                </div>
+                <div class="p-3 bg-cyan-50 border border-cyan-100 rounded-lg">
+                  <span class="text-slate-500 text-[11px]">REKORD PKL</span>
+                  <div class="text-xl font-bold text-cyan-700">8</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Integritas Data Buku Induk -->
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2 mb-2">
+                  <i class="fa-solid fa-circle-check text-emerald-500"></i> Integritas Data Buku Induk
+                </h3>
+                <p class="text-xs text-slate-500 mb-4">Rata-rata kelengkapan data identitas peserta didik aktif saat ini untuk kepatuhan audit.</p>
+                <div class="flex items-baseline justify-between mb-2">
+                  <span class="text-2xl font-black text-slate-800">83% Terpenuhi</span>
+                  <span class="text-xs text-slate-400">Target: 100%</span>
+                </div>
+                <!-- Progress bar -->
+                <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                  <div class="bg-amber-500 h-3 rounded-full" style="width: 83%"></div>
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Data per: 02 Oct 2026 15:19</span>
+                <button onclick="switchMenu('smart-checklist')" class="text-amber-600 font-bold hover:underline">Compliance Repair</button>
+              </div>
+            </div>
+
+            <!-- Versi Sistem & Tracer Quick View -->
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+              <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-code-compare text-sky-500"></i> Insight Jejak Alumni (Tracer)
+              </h3>
+              <div class="p-3 bg-slate-900 text-white rounded-lg">
+                <span class="text-[11px] text-slate-400">TOTAL ALUMNI TERCATAT</span>
+                <div class="text-2xl font-bold text-white">4 Siswa</div>
+                <div class="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-800 text-[11px]">
+                  <div>BEKERJA: <span class="text-emerald-400 font-bold">0 (0%)</span></div>
+                  <div>KULIAH: <span class="text-sky-400 font-bold">0 (0%)</span></div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-500">
+                <strong>Lulusan Terbaru:</strong> 4 Orang (Tahun Ajaran 2025/2026)
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabel Registrasi Terbaru & Demografi Gender (Page 5 & 6) -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 5 Peserta Didik Terbaru -->
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                  <i class="fa-solid fa-user-plus text-sky-600"></i> Registrasi Peserta Didik Terbaru
+                </h3>
+                <button onclick="switchMenu('siswa')" class="text-xs text-sky-600 font-semibold hover:underline">Lihat Semua Siswa &rarr;</button>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-slate-50 text-slate-500 border-y border-slate-200 uppercase">
+                    <tr>
+                      <th class="py-2.5 px-3">Peserta Didik</th>
+                      <th class="py-2.5 px-3">Program Keahlian</th>
+                      <th class="py-2.5 px-3 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-800 flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-[10px]">DH</div>
+                        <div>
+                          <div>Dewi Hidayat</div>
+                          <div class="text-[10px] text-slate-400 font-normal">NIPD: 245MK0048</div>
+                        </div>
+                      </td>
+                      <td class="py-2 px-3 text-slate-600">Teknik Kendaraan Ringan Otomotif</td>
+                      <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">Aktif</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-800 flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-[10px]">RS</div>
+                        <div>
+                          <div>Rizky Saputra</div>
+                          <div class="text-[10px] text-slate-400 font-normal">NIPD: 245MK0047</div>
+                        </div>
+                      </td>
+                      <td class="py-2 px-3 text-slate-600">Teknik Kendaraan Ringan Otomotif</td>
+                      <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">Aktif</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-800 flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-[10px]">IR</div>
+                        <div>
+                          <div>Indah Ramadhan</div>
+                          <div class="text-[10px] text-slate-400 font-normal">NIPD: 245MK0046</div>
+                        </div>
+                      </td>
+                      <td class="py-2 px-3 text-slate-600">Teknik Kendaraan Ringan Otomotif</td>
+                      <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">Aktif</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-2 px-3 font-semibold text-slate-800 flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-[10px]">FS</div>
+                        <div>
+                          <div>Fajar Setiawan</div>
+                          <div class="text-[10px] text-slate-400 font-normal">NIPD: 245MK0045</div>
+                        </div>
+                      </td>
+                      <td class="py-2 px-3 text-slate-600">Teknik Kendaraan Ringan Otomotif</td>
+                      <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">Aktif</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Demografi & Kepala Sekolah Widget -->
+            <div class="space-y-4">
+              <div class="bg-gradient-to-br from-[#0f172a] to-[#1e293b] text-white p-5 rounded-xl shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                  <div class="text-xs uppercase font-bold text-sky-400">SMK NEGERI 1 DEMO NUSANTARA</div>
+                  <i class="fa-solid fa-signature text-slate-400"></i>
+                </div>
+                <div class="text-xs text-slate-300">Kepala Sekolah:</div>
+                <div class="text-sm font-bold text-white">Dr. H. Ahmad Dahlan, M.Pd.</div>
+                <div class="text-[11px] text-slate-400 mb-4">NIP. 19750817 200003 1 001</div>
+                <div class="pt-3 border-t border-slate-700/80 flex items-center justify-between text-[11px]">
+                  <span>Tahun Ajaran: <strong>2025/2026</strong></span>
+                  <span>Semester: <strong>1 (Ganjil)</strong></span>
+                </div>
+              </div>
+
+              <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                <h4 class="text-xs font-bold text-slate-700 uppercase mb-3">Demografi Gender</h4>
+                <div class="space-y-2 text-xs">
+                  <div class="flex justify-between items-center">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-mars text-blue-500"></i> Laki-laki</span>
+                    <span class="font-bold">20 Peserta Didik (63%)</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-venus text-pink-500"></i> Perempuan</span>
+                    <span class="font-bold">12 Peserta Didik (38%)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION: DATA PESERTA DIDIK (Page 10, 11, 47) ================= -->
+        <section id="sec-siswa" class="menu-section hidden space-y-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-xl font-bold text-slate-800">Database Peserta Didik</h1>
+              <p class="text-xs text-slate-500">Kelola master data buku induk siswa aktif seluruh angkatan.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="switchSiswaView('table')" id="btn-view-table" class="px-3 py-1.5 bg-sky-600 text-white rounded text-xs font-medium"><i class="fa-solid fa-table-list mr-1"></i> Tabel</button>
+              <button onclick="switchSiswaView('gallery')" id="btn-view-gallery" class="px-3 py-1.5 bg-white text-slate-600 border border-slate-200 rounded text-xs font-medium"><i class="fa-solid fa-grip mr-1"></i> Galeri</button>
+              <button class="px-3 py-1.5 bg-emerald-600 text-white rounded text-xs font-medium"><i class="fa-solid fa-file-excel mr-1"></i> Export Excel</button>
+              <button class="px-3 py-1.5 bg-sky-700 text-white rounded text-xs font-medium"><i class="fa-solid fa-plus mr-1"></i> Tambah Siswa</button>
+            </div>
+          </div>
+
+          <!-- Filter & Search Bar (Page 10) -->
+          <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-4 text-xs">
+            <div class="flex-1 min-w-[200px]">
+              <label class="block text-slate-500 mb-1 font-medium">PENCARIAN CEPAT</label>
+              <input type="text" placeholder="Ketik Nama / NIPD..." class="w-full px-3 py-1.5 border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1 font-medium">PROGRAM KEAHLIAN</label>
+              <select class="px-3 py-1.5 border border-slate-200 rounded-lg bg-white">
+                <option>-- Semua Program Keahlian --</option>
+                <option>Teknik Komputer dan Jaringan</option>
+                <option>Rekayasa Perangkat Lunak</option>
+                <option>Akuntansi dan Keuangan Lembaga</option>
+                <option>Teknik Kendaraan Ringan Otomotif</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-500 mb-1 font-medium">FILTER KELAS</label>
+              <select class="px-3 py-1.5 border border-slate-200 rounded-lg bg-white">
+                <option>-- Semua Kelas --</option>
+                <option>X TKJ 1</option>
+                <option>XI TKJ 1</option>
+                <option>XII TKJ 1</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tabel Siswa (Default) -->
+          <div id="siswa-table-view" class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200 font-bold uppercase tracking-wider">
+                  <tr>
+                    <th class="p-3 w-12 text-center">Reg</th>
+                    <th class="p-3">Nomor Induk (NIPD/NISN)</th>
+                    <th class="p-3">Identitas Peserta Didik</th>
+                    <th class="p-3">Program Keahlian</th>
+                    <th class="p-3 text-center">Aksi Cepat</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <!-- Row 1 -->
+                  <tr class="hover:bg-slate-50/80 transition">
+                    <td class="p-3 text-center font-bold text-slate-400">1</td>
+                    <td class="p-3">
+                      <div class="font-bold text-slate-800">24SMK0017</div>
+                      <div class="text-[10px] text-slate-500">NISN: 0081000017</div>
+                    </td>
+                    <td class="p-3">
+                      <div class="font-bold text-slate-900">Ahmad Hidayat</div>
+                      <div class="text-[10px] text-slate-500"><i class="fa-solid fa-location-dot"></i> Majalengka, 20/09/2020</div>
+                    </td>
+                    <td class="p-3">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-100 text-sky-800">Teknik Komputer dan Jaringan</span>
+                    </td>
+                    <td class="p-3 text-center space-x-1">
+                      <button onclick="previewBukuIndukSiswa('Ahmad Hidayat')" class="px-2.5 py-1 bg-sky-600 text-white rounded text-[11px] font-medium hover:bg-sky-700">
+                        <i class="fa-solid fa-eye mr-1"></i> Buka Buku Induk
+                      </button>
+                    </td>
+                  </tr>
+                  <!-- Row 2 -->
+                  <tr class="hover:bg-slate-50/80 transition">
+                    <td class="p-3 text-center font-bold text-slate-400">2</td>
+                    <td class="p-3">
+                      <div class="font-bold text-slate-800">24SMK0001</div>
+                      <div class="text-[10px] text-slate-500">NISN: 0081000001</div>
+                    </td>
+                    <td class="p-3">
+                      <div class="font-bold text-slate-900">Budi Santoso</div>
+                      <div class="text-[10px] text-slate-500"><i class="fa-solid fa-location-dot"></i> Bekasi, 20/09/2020</div>
+                    </td>
+                    <td class="p-3">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-100 text-sky-800">Teknik Komputer dan Jaringan</span>
+                    </td>
+                    <td class="p-3 text-center space-x-1">
+                      <button onclick="previewBukuIndukSiswa('Budi Santoso')" class="px-2.5 py-1 bg-sky-600 text-white rounded text-[11px] font-medium hover:bg-sky-700">
+                        <i class="fa-solid fa-eye mr-1"></i> Buka Buku Induk
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Galeri Siswa (Page 11) -->
+          <div id="siswa-gallery-view" class="hidden grid grid-cols-2 md:grid-cols-4 gap-4">
+            <!-- Siswa Card 1 -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 text-center shadow-sm hover:shadow transition">
+              <div class="w-20 h-20 mx-auto rounded-full bg-slate-100 border-2 border-sky-400 overflow-hidden mb-3">
+                <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Ahmad" alt="Ahmad" class="w-full h-full object-cover">
+              </div>
+              <h4 class="font-bold text-xs text-slate-900">Ahmad Hidayat</h4>
+              <p class="text-[10px] text-slate-500">NIPD: 24SMK0017 • <span class="text-sky-600 font-semibold">XI TKJ 1</span></p>
+              <div class="mt-3">
+                <button onclick="previewBukuIndukSiswa('Ahmad Hidayat')" class="w-full py-1.5 bg-sky-600 text-white rounded text-[11px] font-medium hover:bg-sky-700">
+                  Detail Biodata
+                </button>
+              </div>
+            </div>
+            <!-- Siswa Card 2 -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 text-center shadow-sm hover:shadow transition">
+              <div class="w-20 h-20 mx-auto rounded-full bg-slate-100 border-2 border-pink-400 overflow-hidden mb-3">
+                <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Anisa" alt="Anisa" class="w-full h-full object-cover">
+              </div>
+              <h4 class="font-bold text-xs text-slate-900">Anisa Pratama</h4>
+              <p class="text-[10px] text-slate-500">NIPD: 24SMK0026 • <span class="text-pink-600 font-semibold">XI AKL 1</span></p>
+              <div class="mt-3">
+                <button onclick="previewBukuIndukSiswa('Anisa Pratama')" class="w-full py-1.5 bg-sky-600 text-white rounded text-[11px] font-medium hover:bg-sky-700">
+                  Detail Biodata
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION: PUSAT CETAK & LAPORAN INDUK (Page 33-37) ================= -->
+        <section id="sec-pusat-cetak" class="menu-section hidden space-y-6">
+          <div>
+            <h1 class="text-xl font-bold text-slate-800">Pusat Laporan & Cetak Rekaman</h1>
+            <p class="text-xs text-slate-500">Kelola dan cetak seluruh dokumen administrasi Buku Induk Register secara profesional.</p>
+          </div>
+
+          <!-- Dokumen Utama Jilid & Cover (Page 33) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <i class="fa-solid fa-book text-2xl text-slate-700 mb-2"></i>
+                <h4 class="font-bold text-xs text-slate-800">JILID LUAR (HARDCOPY)</h4>
+                <p class="text-[11px] text-slate-500 mt-1">Sampul luar tebal cover linen/buffalo warna biru tua/hijau.</p>
+              </div>
+              <button onclick="printJilidLuar()" class="mt-4 w-full py-2 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-900">
+                <i class="fa-solid fa-print mr-1"></i> Buka Cetakan
+              </button>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <i class="fa-solid fa-id-card text-2xl text-sky-600 mb-2"></i>
+                <h4 class="font-bold text-xs text-slate-800">COVER DALAM (IDENTITAS)</h4>
+                <p class="text-[11px] text-slate-500 mt-1">Lembar pembuka identitas sekolah & lembar pengesahan resmi.</p>
+              </div>
+              <button onclick="printCoverDalam()" class="mt-4 w-full py-2 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700">
+                <i class="fa-solid fa-print mr-1"></i> Buka Cetakan
+              </button>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <i class="fa-solid fa-scroll text-2xl text-emerald-600 mb-2"></i>
+                <h4 class="font-bold text-xs text-slate-800">TRANSKRIP NILAI (IJAZAH)</h4>
+                <p class="text-[11px] text-slate-500 mt-1">Rekapitulasi nilai akhir peserta didik untuk transkrip lampiran.</p>
+              </div>
+              <button onclick="switchMenu('kelulusan')" class="mt-4 w-full py-2 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700">
+                <i class="fa-solid fa-file-lines mr-1"></i> Buka Fitur
+              </button>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+              <div>
+                <i class="fa-solid fa-passport text-2xl text-teal-600 mb-2"></i>
+                <h4 class="font-bold text-xs text-slate-800">PASPORT SKILL (MATRIX)</h4>
+                <p class="text-[11px] text-slate-500 mt-1">Lembar penilaian matriks keahlian kejuruan resmi siswa SMK.</p>
+              </div>
+              <button onclick="printPasportSkill()" class="mt-4 w-full py-2 bg-teal-600 text-white rounded-lg text-xs font-semibold hover:bg-teal-700">
+                <i class="fa-solid fa-print mr-1"></i> Buka Fitur
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION: BUKU KLAPPER (Page 39) ================= -->
+        <section id="sec-buku-klapper" class="menu-section hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-xl font-bold text-slate-800">Buku Klapper Peserta Didik</h1>
+              <p class="text-xs text-slate-500">Daftar indeks abjad nama peserta didik dari huruf A sampai Z secara teratur.</p>
+            </div>
+            <button onclick="window.print()" class="px-3 py-1.5 bg-sky-600 text-white rounded text-xs font-medium">
+              <i class="fa-solid fa-print mr-1"></i> Cetak Buku Klapper
+            </button>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm overflow-x-auto">
+            <h3 class="text-center font-bold text-base text-slate-900 mb-1">ALFABETIS (KLAPPER) PESERTA DIDIK</h3>
+            <p class="text-center text-xs text-slate-600 mb-6">SMK NEGERI 1 DEMO NUSANTARA</p>
+
+            <table class="w-full text-xs border border-slate-300">
+              <thead class="bg-slate-100 text-slate-700 uppercase font-bold text-center">
+                <tr>
+                  <th class="border border-slate-300 p-2 w-12">Abjad</th>
+                  <th class="border border-slate-300 p-2 w-10">No</th>
+                  <th class="border border-slate-300 p-2 text-left">Nama Peserta Didik (Sesuai Ijazah)</th>
+                  <th class="border border-slate-300 p-2 w-10">L/P</th>
+                  <th class="border border-slate-300 p-2">NIPD / NIS</th>
+                  <th class="border border-slate-300 p-2">NISN</th>
+                  <th class="border border-slate-300 p-2">Tahun Masuk</th>
+                  <th class="border border-slate-300 p-2">Status Akhir</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td rowspan="3" class="border border-slate-300 p-2 text-center font-bold text-base bg-slate-50">A</td>
+                  <td class="border border-slate-300 p-2 text-center">1</td>
+                  <td class="border border-slate-300 p-2 font-medium">AHMAD HIDAYAT</td>
+                  <td class="border border-slate-300 p-2 text-center">L</td>
+                  <td class="border border-slate-300 p-2 text-center">24SMK0017</td>
+                  <td class="border border-slate-300 p-2 text-center">0081000017</td>
+                  <td class="border border-slate-300 p-2 text-center">2026</td>
+                  <td class="border border-slate-300 p-2 text-center font-semibold text-emerald-600">AKTIF</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-300 p-2 text-center">2</td>
+                  <td class="border border-slate-300 p-2 font-medium">AHMAD NUGRAHA</td>
+                  <td class="border border-slate-300 p-2 text-center">L</td>
+                  <td class="border border-slate-300 p-2 text-center">24SMK0041</td>
+                  <td class="border border-slate-300 p-2 text-center">0081000041</td>
+                  <td class="border border-slate-300 p-2 text-center">2026</td>
+                  <td class="border border-slate-300 p-2 text-center font-semibold text-sky-600">LULUS</td>
+                </tr>
+                <tr>
+                  <td class="border border-slate-300 p-2 text-center">3</td>
+                  <td class="border border-slate-300 p-2 font-medium">ANISA PRATAMA</td>
+                  <td class="border border-slate-300 p-2 text-center">P</td>
+                  <td class="border border-slate-300 p-2 text-center">24SMK0026</td>
+                  <td class="border border-slate-300 p-2 text-center">0081000026</td>
+                  <td class="border border-slate-300 p-2 text-center">2026</td>
+                  <td class="border border-slate-300 p-2 text-center font-semibold text-emerald-600">AKTIF</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ================= SECTION: BUKU INDUK DETAIL (Page 38, 42, 47, 51) ================= -->
+        <section id="sec-buku-induk-detail" class="menu-section hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200">
+            <div class="flex items-center gap-3">
+              <button onclick="switchMenu('siswa')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Kembali ke Database
+              </button>
+              <h2 class="font-bold text-slate-800 text-sm">Lembar Buku Induk: <span id="detail-student-name" class="text-sky-600">Ahmad Hidayat</span></h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="window.print()" class="px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700">
+                <i class="fa-solid fa-print mr-1"></i> Cetak Lembar Ini (A4)
+              </button>
+            </div>
+          </div>
+
+          <!-- Format Lembar Buku Induk Resmi Kemendikbudristek (A4 Page Preview) -->
+          <div id="print-area">
+            <div class="page-sheet text-xs">
+              <div class="text-center border-b-2 border-slate-800 pb-2 mb-4">
+                <h2 class="font-bold text-sm tracking-wide">KETERANGAN DIRI PESERTA DIDIK</h2>
+                <p class="text-[10px] uppercase font-semibold text-slate-700">Kurikulum Merdeka - SMK NEGERI 1 DEMO NUSANTARA</p>
+              </div>
+
+              <div class="flex justify-between items-start mb-4 text-[11px]">
+                <div>
+                  <div>Fase / Semester : <strong>F / 3 (Tiga)</strong></div>
+                  <div>NIS (NIPD) : <strong>24SMK0017</strong></div>
+                  <div>NISN : <strong>0081000017</strong></div>
+                </div>
+                <div class="border border-slate-400 px-2 py-0.5 text-center font-bold">Lembar ke: 1</div>
+              </div>
+
+              <!-- Tabel Biodata Komprehensif Sesuai Screenshot Halaman 38 / 51 -->
+              <div class="relative">
+                <!-- Pas Foto Box -->
+                <div class="absolute right-0 top-0 w-24 h-32 border border-slate-400 p-1 bg-slate-50 text-center flex flex-col justify-center items-center">
+                  <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Ahmad" alt="Foto" class="w-16 h-20 object-cover mx-auto mb-1">
+                  <span class="text-[8px] text-slate-400 leading-none">Cap Tiga Jari & Tanda Tangan</span>
+                </div>
+
+                <div class="pr-28 space-y-3">
+                  <div>
+                    <h4 class="font-bold text-slate-900 border-b border-slate-300 pb-0.5 mb-1.5">A. KETERANGAN DIRI PESERTA DIDIK</h4>
+                    <table class="w-full text-[11px] leading-relaxed">
+                      <tr><td class="w-48">1. Nama Lengkap</td><td>: <strong>Ahmad Hidayat</strong></td></tr>
+                      <tr><td>2. Jenis Kelamin</td><td>: Laki-laki</td></tr>
+                      <tr><td>3. Tempat, Tanggal Lahir</td><td>: Majalengka, 20-09-2020</td></tr>
+                      <tr><td>4. Agama / Kewarganegaraan</td><td>: Islam / Indonesia</td></tr>
+                      <tr><td>5. NIK / No. KK</td><td>: 320101100000017</td></tr>
+                      <tr><td>6. Bahasa Sehari-hari</td><td>: Indonesia / Sunda</td></tr>
+                    </table>
+                  </div>
+
+                  <div>
+                    <h4 class="font-bold text-slate-900 border-b border-slate-300 pb-0.5 mb-1.5">B. KETERANGAN TEMPAT TINGGAL</h4>
+                    <table class="w-full text-[11px] leading-relaxed">
+                      <tr><td class="w-48">7. Alamat Lengkap</td><td>: Jl. Merdeka No. 93, Surabaya</td></tr>
+                      <tr><td>8. Nomor Telepon / HP</td><td>: 081211141155</td></tr>
+                      <tr><td>9. Tinggal Dengan</td><td>: Orang Tua Kandung</td></tr>
+                    </table>
+                  </div>
+
+                  <div>
+                    <h4 class="font-bold text-slate-900 border-b border-slate-300 pb-0.5 mb-1.5">C. KETERANGAN PENDIDIKAN</h4>
+                    <table class="w-full text-[11px] leading-relaxed">
+                      <tr><td class="w-48">10. Diterima di Sekolah Ini</td><td>: 20-09-2026 / XI TKJ 1</td></tr>
+                      <tr><td>11. Program Keahlian</td><td>: <strong>Teknik Komputer dan Jaringan</strong></td></tr>
+                    </table>
+                  </div>
+
+                  <div>
+                    <h4 class="font-bold text-slate-900 border-b border-slate-300 pb-0.5 mb-1.5">D. KETERANGAN ORANG TUA / WALI</h4>
+                    <table class="w-full text-[11px] leading-relaxed">
+                      <tr><td class="w-48">12. Nama Ayah Kandung</td><td>: Budi Santoso</td></tr>
+                      <tr><td>13. Nama Ibu Kandung</td><td>: Siti Aminah</td></tr>
+                      <tr><td>14. Pekerjaan Orang Tua</td><td>: Wiraswasta / Ibu Rumah Tangga</td></tr>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tanda Tangan Legalitas Pengesahan -->
+              <div class="mt-16 flex justify-between text-center text-xs">
+                <div>
+                  <p class="mb-14">Mengetahui,<br>Kepala Urusan Tata Usaha</p>
+                  <p class="font-bold underline">SITI RAHMAWATI, S.Kom.</p>
+                  <p class="text-[10px]">NIP. 19880412 201201 2 002</p>
+                </div>
+                <div>
+                  <p class="mb-14">Kota Nusantara, 02 Oktober 2026<br>Kepala Sekolah,</p>
+                  <p class="font-bold underline">DR. H. AHMAD DAHLAN, M.Pd.</p>
+                  <p class="text-[10px]">NIP. 19750817 200003 1 001</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION: PENGATURAN SEKOLAH (Page 7 & 8) ================= -->
+        <section id="sec-pengaturan" class="menu-section hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <h1 class="text-xl font-bold text-slate-800">Pengaturan Sekolah & Instansi</h1>
+            <button onclick="saveSchoolSettings()" class="px-4 py-2 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Perubahan Identitas
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-2 bg-white p-6 rounded-xl border border-slate-200 space-y-4 text-xs">
+              <h3 class="font-bold text-sm text-slate-800 border-b pb-2">Identitas Instansi Pendidikan</h3>
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-slate-600 font-medium mb-1">Nama Sekolah</label>
+                  <input type="text" value="SMK NEGERI 1 DEMO NUSANTARA" class="w-full p-2 border border-slate-300 rounded">
+                </div>
+                <div>
+                  <label class="block text-slate-600 font-medium mb-1">NPSN</label>
+                  <input type="text" value="20106770" class="w-full p-2 border border-slate-300 rounded">
+                </div>
+                <div>
+                  <label class="block text-slate-600 font-medium mb-1">NSS</label>
+                  <input type="text" value="342021625054" class="w-full p-2 border border-slate-300 rounded">
+                </div>
+                <div>
+                  <label class="block text-slate-600 font-medium mb-1">Nama Kepala Sekolah</label>
+                  <input type="text" value="Dr. H. Ahmad Dahlan, M.Pd." class="w-full p-2 border border-slate-300 rounded">
+                </div>
+                <div>
+                  <label class="block text-slate-600 font-medium mb-1">NIP Kepala Sekolah</label>
+                  <input type="text" value="19750817 200003 1 001" class="w-full p-2 border border-slate-300 rounded">
+                </div>
+                <div>
+                  <label class="block text-slate-600 font-medium mb-1">Kepala Urusan Tata Usaha</label>
+                  <input type="text" value="Siti Rahmawati, S.Kom." class="w-full p-2 border border-slate-300 rounded">
+                </div>
+              </div>
+
+              <div class="mt-4">
+                <label class="block text-slate-600 font-medium mb-1">Alamat Lengkap Sekolah</label>
+                <textarea rows="2" class="w-full p-2 border border-slate-300 rounded">Jl. Cibiru No. 01 Sangkanhurip Kec. Sindang Kab. Majalengka 45471</textarea>
+              </div>
+            </div>
+
+            <!-- Maintenance & Backup Quick Box (Page 8) -->
+            <div class="space-y-4">
+              <div class="bg-white p-5 rounded-xl border border-slate-200 text-xs space-y-3">
+                <h4 class="font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-database text-sky-600"></i> Database Maintenance
+                </h4>
+                <p class="text-slate-500 text-[11px]">Unduh cadangan data lengkap (format SQL & Excel) secara berkala.</p>
+                <button class="w-full py-2 bg-slate-800 text-white rounded font-medium hover:bg-slate-900">
+                  <i class="fa-solid fa-file-zipper mr-1"></i> Full Backup (.ZIP)
+                </button>
+              </div>
+
+              <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-xs text-amber-800">
+                <div class="font-bold flex items-center gap-1.5 mb-1"><i class="fa-solid fa-triangle-exclamation"></i> Peringatan Audit</div>
+                Pastikan nama sekolah, NIP Kepala Sekolah, dan data register tercatat valid untuk keabsahan cetak buku induk fisik!
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION: TEMPLATE PLACEHOLDER WORD (Page 25-27) ================= -->
+        <section id="sec-template-dokumen" class="menu-section hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-xl font-bold text-slate-800">Format Berkas & Tag Placeholder Word (.docx)</h1>
+              <p class="text-xs text-slate-500">Salin tag dinamis di bawah ini dan tempelkan ke berkas Word template surat SKL / Transkrip Anda.</p>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-xl border border-slate-200 space-y-4 text-xs">
+            <h3 class="font-bold text-sm text-slate-800">Daftar Tag Placeholder Otomatis</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+                <div>
+                  <code class="bg-slate-200 text-sky-700 px-2 py-0.5 rounded font-mono font-bold">${nama_lengkap}</code>
+                  <div class="text-[11px] text-slate-500 mt-1">Nama lengkap peserta didik</div>
+                </div>
+                <button onclick="copyTag('${nama_lengkap}')" class="text-xs text-slate-400 hover:text-sky-600"><i class="fa-regular fa-copy"></i></button>
+              </div>
+              <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+                <div>
+                  <code class="bg-slate-200 text-sky-700 px-2 py-0.5 rounded font-mono font-bold">${nisn}</code>
+                  <div class="text-[11px] text-slate-500 mt-1">Nomor Induk Siswa Nasional (10 Digit)</div>
+                </div>
+                <button onclick="copyTag('${nisn}')" class="text-xs text-slate-400 hover:text-sky-600"><i class="fa-regular fa-copy"></i></button>
+              </div>
+              <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+                <div>
+                  <code class="bg-slate-200 text-sky-700 px-2 py-0.5 rounded font-mono font-bold">${jurusan}</code>
+                  <div class="text-[11px] text-slate-500 mt-1">Program / Konsentrasi Keahlian</div>
+                </div>
+                <button onclick="copyTag('${jurusan}')" class="text-xs text-slate-400 hover:text-sky-600"><i class="fa-regular fa-copy"></i></button>
+              </div>
+              <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-between">
+                <div>
+                  <code class="bg-slate-200 text-sky-700 px-2 py-0.5 rounded font-mono font-bold">${rata_rata_nilai}</code>
+                  <div class="text-[11px] text-slate-500 mt-1">Rata-rata akumulasi nilai akhir</div>
+                </div>
+                <button onclick="copyTag('${rata_rata_nilai}')" class="text-xs text-slate-400 hover:text-sky-600"><i class="fa-regular fa-copy"></i></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SECTION LAINNYA (Placeholder State Siap Pakai) ================= -->
+        <section id="sec-generic" class="menu-section hidden bg-white p-8 rounded-xl border border-slate-200 text-center space-y-4">
+          <div class="w-16 h-16 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+          <div>
+            <h2 id="generic-title" class="text-lg font-bold text-slate-800">Modul Operasional</h2>
+            <p id="generic-desc" class="text-xs text-slate-500 max-w-md mx-auto mt-1">Fitur data ini telah disinkronisasikan dan siap diolah ke dalam database Buku Induk Digital.</p>
+          </div>
+          <button onclick="switchMenu('dashboard')" class="px-4 py-2 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700">
+            Kembali ke Dashboard Overview
+          </button>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= MODAL: APA YANG BARU (Page 2) ================= -->
+  <div id="release-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 animate-scale-up">
+      <div class="text-center">
+        <div class="w-12 h-12 bg-sky-100 text-sky-600 rounded-xl flex items-center justify-center mx-auto text-xl mb-2">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-900">Apa yang Baru di Versi 1.2.0?</h3>
+        <p class="text-xs text-slate-500">Pembaruan sistem buku induk digital sekolah resmi</p>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div class="p-3 bg-slate-50 border border-slate-100 rounded-lg">
+          <div class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-shield text-sky-600"></i> Role-Based Access Control (RBAC)</div>
+          <p class="text-slate-500 text-[11px] mt-0.5">Implementasi matriks izin menu yang ketat untuk administrator & operator jenjang.</p>
+        </div>
+        <div class="p-3 bg-slate-50 border border-slate-100 rounded-lg">
+          <div class="font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-graduation-cap text-purple-600"></i> Integrasi Kurikulum Merdeka</div>
+          <p class="text-slate-500 text-[11px] mt-0.5">Penambahan deskripsi capaian pembelajaran fase E dan fase F serta laporan projek P5.</p>
+        </div>
+      </div>
+
+      <button onclick="closeReleaseModal()" class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-sky-600/30">
+        SIAP, LANJUTKAN BEKERJA!
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    // 1. Live Clock Function
+    setInterval(() => {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0];
+      const clockElem = document.getElementById('live-clock');
+      if (clockElem) clockElem.innerText = timeStr;
+    }, 1000);
+
+    // 2. Authentication Handling
+    function doLogin(e) {
+      e.preventDefault();
+      document.getElementById('login-view').classList.add('hidden');
+    }
+
+    function doLogout() {
+      if (confirm('Apakah Anda yakin ingin keluar dari sesi Buku Induk?')) {
+        document.getElementById('login-view').classList.remove('hidden');
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const pass = document.getElementById('login-pass');
+      const icon = document.getElementById('eye-icon');
+      if (pass.type === 'password') {
+        pass.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        pass.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    }
+
+    // 3. Dynamic Menu Switcher
+    function switchMenu(menuKey) {
+      // Hide all sections
+      document.querySelectorAll('.menu-section').forEach(sec => sec.classList.add('hidden'));
+
+      // Highlight active menu in sidebar
+      document.querySelectorAll('.menu-item').forEach(btn => {
+        btn.classList.remove('bg-sky-600', 'text-white');
+        btn.classList.add('text-slate-400');
+      });
+
+      // Show requested section
+      const specificSection = document.getElementById('sec-' + menuKey);
+      if (specificSection) {
+        specificSection.classList.remove('hidden');
+      } else {
+        // Fallback to generic section for intermediate features
+        const generic = document.getElementById('sec-generic');
+        const title = document.getElementById('generic-title');
+        const desc = document.getElementById('generic-desc');
+        
+        generic.classList.remove('hidden');
+        title.innerText = "Modul: " + menuKey.replace('-', ' ').toUpperCase();
+        desc.innerText = `Halaman ${menuKey} ditampilkan dengan struktur terpadu buku induk SMK Negeri 1 Demo Nusantara.`;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 4. View Switcher Siswa (Tabel vs Galeri)
+    function switchSiswaView(mode) {
+      const table = document.getElementById('siswa-table-view');
+      const gallery = document.getElementById('siswa-gallery-view');
+      const btnTable = document.getElementById('btn-view-table');
+      const btnGallery = document.getElementById('btn-view-gallery');
+
+      if (mode === 'table') {
+        table.classList.remove('hidden');
+        gallery.classList.add('hidden');
+        btnTable.className = "px-3 py-1.5 bg-sky-600 text-white rounded text-xs font-medium";
+        btnGallery.className = "px-3 py-1.5 bg-white text-slate-600 border border-slate-200 rounded text-xs font-medium";
+      } else {
+        table.classList.add('hidden');
+        gallery.classList.remove('hidden');
+        btnGallery.className = "px-3 py-1.5 bg-sky-600 text-white rounded text-xs font-medium";
+        btnTable.className = "px-3 py-1.5 bg-white text-slate-600 border border-slate-200 rounded text-xs font-medium";
+      }
+    }
+
+    // 5. Preview Biodata Buku Induk Siswa
+    function previewBukuIndukSiswa(name) {
+      document.getElementById('detail-student-name').innerText = name;
+      switchMenu('buku-induk-detail');
+    }
+
+    // 6. Release Note Modal
+    function openReleaseModal() {
+      document.getElementById('release-modal').classList.remove('hidden');
+    }
+    function closeReleaseModal() {
+      document.getElementById('release-modal').classList.add('hidden');
+    }
+
+    // 7. Clipboard Helper
+    function copyTag(tag) {
+      navigator.clipboard.writeText(tag).then(() => {
+        alert("Tag " + tag + " berhasil disalin ke clipboard!");
+      });
+    }
+
+    function saveSchoolSettings() {
+      alert("Pengaturan dan konfigurasi identitas sekolah berhasil diperbarui!");
+    }
+
+    // 8. Cetak Shortcut
+    function printJilidLuar() { alert("Membuka template cetak sampul jilid luar A4 Buffalo..."); window.print(); }
+    function printCoverDalam() { alert("Membuka template cetak identitas cover dalam..."); window.print(); }
+    function printPasportSkill() { alert("Membuka template pasport skill matriks kejuruan..."); window.print(); }
+  </script>
+</body>
+</html>

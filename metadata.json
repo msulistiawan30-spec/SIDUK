@@ -1,0 +1,8 @@
+{
+  "name": "SIDUK - Portal Resmi Buku Induk Digital Peserta Didik",
+  "description": "Sistem Informasi Akademik dan Portal Resmi Pengelolaan Buku Induk Digital, Klapper, Rapor Kurikulum Merdeka, dan Registrasi Peserta Didik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
