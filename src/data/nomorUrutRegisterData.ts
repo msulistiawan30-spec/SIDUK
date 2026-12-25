@@ -1734,7 +1734,7 @@ export const officialRegister1144: NomorUrutRecord[] = [
     "nisn": "0109911026",
     "fullName": "ASSYIF A TIURMA WIRANTI",
     "gender": "P",
-    "currentClass": "F"
+    "currentClass": "XI LPFKK / Fase F"
   },
   {
     "reg": 217,
@@ -7222,7 +7222,7 @@ export const officialRegister1144: NomorUrutRecord[] = [
     "nisn": "3085393622",
     "fullName": "RADIT AHMAD F AHREZA",
     "gender": "L",
-    "currentClass": "F"
+    "currentClass": "XII TSM 3 / Fase F"
   },
   {
     "reg": 903,
@@ -8406,7 +8406,7 @@ export const officialRegister1144: NomorUrutRecord[] = [
     "nisn": "3099988583",
     "fullName": "SITI FEBRIY ANTI",
     "gender": "P",
-    "currentClass": "F"
+    "currentClass": "XII LPFKK / Fase F"
   },
   {
     "reg": 1051,
@@ -9161,3 +9161,33 @@ export const officialRegister1144: NomorUrutRecord[] = [
     "currentClass": "XI LPFKK / Fase F"
   }
 ];
+
+const regByNipd = new Map<string, number>();
+const regByNisn = new Map<string, number>();
+const regByName = new Map<string, number>();
+
+const normalizeNameKey = (name?: string) =>
+  (name || '').toUpperCase().replace(/\s+/g, '').trim();
+
+officialRegister1144.forEach((rec) => {
+  if (rec.nipd) regByNipd.set(rec.nipd.trim(), rec.reg);
+  if (rec.nisn) regByNisn.set(rec.nisn.trim(), rec.reg);
+  if (rec.fullName) regByName.set(normalizeNameKey(rec.fullName), rec.reg);
+});
+regByNipd.set('5479/343.072', 1145);
+regByNisn.set('0107600739', 1145);
+regByName.set('BUNGAGOODAYANA', 1145);
+
+export function getOfficialNomorUrut(
+  student: { nipd?: string; nisn?: string; fullName?: string; registrationNumber?: number },
+  fallback?: number
+): number {
+  const nipdKey = student.nipd?.trim();
+  if (nipdKey && regByNipd.has(nipdKey)) return regByNipd.get(nipdKey)!;
+  const nisnKey = student.nisn?.trim();
+  if (nisnKey && regByNisn.has(nisnKey)) return regByNisn.get(nisnKey)!;
+  const nameKey = normalizeNameKey(student.fullName);
+  if (nameKey && regByName.has(nameKey)) return regByName.get(nameKey)!;
+  return student.registrationNumber ?? fallback ?? 1;
+}
+

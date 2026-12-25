@@ -1658,7 +1658,7 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
       {/* Footer copyright */}
       <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
         <p>
-          Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by <strong className="text-sky-600">Syntax Trust</strong>. All rights reserved.
+          Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by <strong className="text-sky-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved.
         </p>
         <span className="font-semibold text-slate-600">Version 1.2.0</span>
       </div>

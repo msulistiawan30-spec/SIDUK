@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SchoolSettings } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 import {
   Lock,
   User,
@@ -189,19 +190,22 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </div>
           </div>
 
-          {/* Bottom School Contact Info */}
-          <div className="border-t border-white/10 pt-4 mt-6 space-y-1.5 text-[11px] text-slate-400">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span>{schoolSettings.address || 'Jl. KHR. Moh Rosyid Desa Sumbertlaseh Kec. Dander Bojonegoro'}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Building2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span>{schoolSettings.regency || 'Bojonegoro'}, {schoolSettings.province || 'Jawa Timur'}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              <span>{schoolSettings.email || 'smkn_dander@yahoo.co.id'}</span>
+          {/* Bottom School Contact Info & Install Action */}
+          <div className="border-t border-white/10 pt-4 mt-6 space-y-3 text-[11px] text-slate-400">
+            <PWAInstallButton variant="login" />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span>{schoolSettings.address || 'Jl. KHR. Moh Rosyid Desa Sumbertlaseh Kec. Dander Bojonegoro'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Building2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span>{schoolSettings.regency || 'Bojonegoro'}, {schoolSettings.province || 'Jawa Timur'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span>{schoolSettings.email || 'smkn_dander@yahoo.co.id'}</span>
+              </div>
             </div>
           </div>
         </div>

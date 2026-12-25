@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Student, SchoolSettings } from '../types';
+import { readAndCompressImage } from '../utils/imageUpload';
 import {
   Printer,
   X,
@@ -10,6 +11,7 @@ import {
   ChevronDown,
   ArrowLeft,
   CheckCircle,
+  Upload,
 } from 'lucide-react';
 
 interface BukuIndukPreviewModalProps {
@@ -75,10 +77,58 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
   // Foto Masuk / Foto Tamat Modals
   const [isFotoMasukModalOpen, setIsFotoMasukModalOpen] = useState(false);
   const [isFotoTamatModalOpen, setIsFotoTamatModalOpen] = useState(false);
-  const [fotoMasukUrl, setFotoMasukUrl] = useState(student.photoUrl);
+  const [fotoMasukUrl, setFotoMasukUrl] = useState(student.photoUrl || '');
   const [fotoTamatUrl, setFotoTamatUrl] = useState(
-    student.photoUrlTamat || student.photoUrl
+    student.photoUrlTamat || student.photoUrl || ''
   );
+  const [fotoMasukFileName, setFotoMasukFileName] = useState('');
+  const [fotoTamatFileName, setFotoTamatFileName] = useState('');
+  const [fotoUploadError, setFotoUploadError] = useState<string | null>(null);
+  const [isProcessingFoto, setIsProcessingFoto] = useState(false);
+  const fotoMasukInputRef = useRef<HTMLInputElement>(null);
+  const fotoTamatInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setFotoMasukUrl(student.photoUrl || '');
+    setFotoTamatUrl(student.photoUrlTamat || student.photoUrl || '');
+    setFotoMasukFileName('');
+    setFotoTamatFileName('');
+    setFotoUploadError(null);
+  }, [student.id, student.photoUrl, student.photoUrlTamat]);
+
+  const handleUploadFotoMasukFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFotoUploadError(null);
+    setIsProcessingFoto(true);
+    try {
+      const compressed = await readAndCompressImage(file);
+      setFotoMasukUrl(compressed);
+      setFotoMasukFileName(file.name);
+    } catch (err: any) {
+      setFotoUploadError(err?.message || 'Gagal memproses file foto.');
+    } finally {
+      setIsProcessingFoto(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleUploadFotoTamatFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFotoUploadError(null);
+    setIsProcessingFoto(true);
+    try {
+      const compressed = await readAndCompressImage(file);
+      setFotoTamatUrl(compressed);
+      setFotoTamatFileName(file.name);
+    } catch (err: any) {
+      setFotoUploadError(err?.message || 'Gagal memproses file foto.');
+    } finally {
+      setIsProcessingFoto(false);
+      e.target.value = '';
+    }
+  };
 
   const handlePrint = () => {
     window.print();
@@ -91,7 +141,14 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
 
   const handleSaveFotoMasuk = () => {
     if (onUpdateStudent) {
-      onUpdateStudent({ ...student, photoUrl: fotoMasukUrl });
+      onUpdateStudent({
+        ...student,
+        photoUrl: fotoMasukUrl,
+        documents: {
+          ...student.documents,
+          pasFoto: Boolean(fotoMasukUrl),
+        },
+      });
     }
     setIsFotoMasukModalOpen(false);
   };
@@ -213,19 +270,36 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
               {/* Body */}
               <div className="relative">
                 {/* Pas Foto Box (Waktu Awal Masuk) */}
-                <div className="absolute right-0 top-0 w-32 border border-black p-1.5 bg-white text-center flex flex-col items-center">
+                <div
+                  onClick={() => {
+                    setFotoUploadError(null);
+                    setIsFotoMasukModalOpen(true);
+                  }}
+                  title="Klik untuk upload atau ganti Foto Awal Masuk dari HP / PC"
+                  className="absolute right-0 top-0 w-32 border border-black p-1.5 bg-white text-center flex flex-col items-center cursor-pointer group hover:border-cyan-600 transition print:cursor-default"
+                >
                   <span className="text-[9.5px] font-bold uppercase text-black mb-0.5">
                     PAS FOTO
                   </span>
                   <span className="text-[8px] text-black mb-1 leading-tight">
                     (Waktu Awal Masuk)
                   </span>
-                  <div className="w-24 h-32 bg-slate-100 overflow-hidden border border-black">
-                    <img
-                      src={fotoMasukUrl || student.photoUrl}
-                      alt={student.fullName}
-                      className="w-full h-full object-cover"
-                    />
+                  <div className="relative w-24 h-32 bg-slate-100 overflow-hidden border border-black flex items-center justify-center">
+                    {fotoMasukUrl || student.photoUrl ? (
+                      <img
+                        src={fotoMasukUrl || student.photoUrl}
+                        alt={student.fullName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-slate-400 px-1 font-sans">
+                        <Camera className="w-5 h-5 mb-1 no-print" />
+                        <span className="text-[8px] leading-tight">Pas Foto 3x4</span>
+                      </div>
+                    )}
+                    <div className="no-print absolute inset-x-0 bottom-0 bg-cyan-700/85 text-white text-[8px] font-sans font-bold py-0.5 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1">
+                      <Upload className="w-2.5 h-2.5" /> Upload
+                    </div>
                   </div>
                   <span className="text-[7.5px] italic text-black leading-tight mt-1.5 px-0.5">
                     Cap tiga jari tengah tangan kiri & tanda tangan di atas pas photo
@@ -597,19 +671,36 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
 
               <div className="relative">
                 {/* Pas Foto Box (Waktu Tamat Belajar) */}
-                <div className="absolute right-0 top-0 w-32 border border-black p-1.5 bg-white text-center flex flex-col items-center">
+                <div
+                  onClick={() => {
+                    setFotoUploadError(null);
+                    setIsFotoTamatModalOpen(true);
+                  }}
+                  title="Klik untuk upload atau ganti Foto Tamat Belajar dari HP / PC"
+                  className="absolute right-0 top-0 w-32 border border-black p-1.5 bg-white text-center flex flex-col items-center cursor-pointer group hover:border-amber-600 transition print:cursor-default"
+                >
                   <span className="text-[9.5px] font-bold uppercase text-black mb-0.5">
                     PAS FOTO
                   </span>
                   <span className="text-[8px] text-black mb-1 leading-tight">
                     (Waktu Tamat Belajar)
                   </span>
-                  <div className="w-24 h-32 bg-slate-100 overflow-hidden border border-black">
-                    <img
-                      src={fotoTamatUrl}
-                      alt="Foto Tamat"
-                      className="w-full h-full object-cover"
-                    />
+                  <div className="relative w-24 h-32 bg-slate-100 overflow-hidden border border-black flex items-center justify-center">
+                    {fotoTamatUrl ? (
+                      <img
+                        src={fotoTamatUrl}
+                        alt="Foto Tamat"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center text-slate-400 px-1 font-sans">
+                        <GraduationCap className="w-5 h-5 mb-1 no-print" />
+                        <span className="text-[8px] leading-tight">Pas Foto 3x4</span>
+                      </div>
+                    )}
+                    <div className="no-print absolute inset-x-0 bottom-0 bg-amber-600/90 text-white text-[8px] font-sans font-bold py-0.5 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1">
+                      <Upload className="w-2.5 h-2.5" /> Upload
+                    </div>
                   </div>
                   <span className="text-[7.5px] italic text-black leading-tight mt-1.5 px-0.5">
                     Cap tiga jari tengah tangan kiri & tanda tangan di atas pas photo
@@ -1715,13 +1806,14 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
           MODAL FOTO AWAL MASUK (KELAS X)
           ======================================================== */}
       {isFotoMasukModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 no-print">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-slate-900 shadow-2xl space-y-4 text-xs font-sans">
             <div className="flex justify-between items-center border-b pb-2">
               <h3 className="font-bold text-sm flex items-center gap-2">
                 <Camera className="w-4 h-4 text-cyan-600" /> Pas Foto Masuk (Kelas X)
               </h3>
               <button
+                type="button"
                 onClick={() => setIsFotoMasukModalOpen(false)}
                 className="text-slate-400 hover:text-slate-700 cursor-pointer"
               >
@@ -1729,36 +1821,83 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
               </button>
             </div>
 
-            <div className="w-32 h-40 mx-auto bg-slate-100 rounded-lg overflow-hidden border-2 border-slate-300">
-              <img
-                src={fotoMasukUrl}
-                alt="Foto Masuk"
-                className="w-full h-full object-cover"
+            <div className="w-32 h-40 mx-auto bg-slate-100 rounded-lg overflow-hidden border-2 border-slate-300 flex items-center justify-center">
+              {fotoMasukUrl ? (
+                <img
+                  src={fotoMasukUrl}
+                  alt="Foto Masuk"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-center text-slate-400 p-2">
+                  <Camera className="w-6 h-6 mx-auto mb-1" />
+                  <span className="text-[10px]">Belum ada foto</span>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <input
+                ref={fotoMasukInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadFotoMasukFile}
+                className="hidden"
               />
+              <button
+                type="button"
+                onClick={() => fotoMasukInputRef.current?.click()}
+                disabled={isProcessingFoto}
+                className="w-full py-2.5 px-3 bg-cyan-50 hover:bg-cyan-100 border-2 border-dashed border-cyan-400 text-cyan-800 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer transition"
+              >
+                <Upload className="w-4 h-4" />
+                <span>
+                  {isProcessingFoto
+                    ? 'Memproses foto...'
+                    : 'Upload Foto dari HP / PC (Galeri / Kamera)'}
+                </span>
+              </button>
+              {fotoMasukFileName && (
+                <p className="text-[11px] text-emerald-700 font-semibold text-center truncate">
+                  File dipilih: {fotoMasukFileName}
+                </p>
+              )}
+              {fotoUploadError && (
+                <p className="text-[11px] text-rose-600 font-semibold text-center">
+                  {fotoUploadError}
+                </p>
+              )}
             </div>
 
             <div>
               <label className="block text-slate-600 font-bold mb-1">
-                URL / Ganti Foto Awal Masuk:
+                Atau Tempel URL Foto:
               </label>
               <input
                 type="text"
-                value={fotoMasukUrl}
-                onChange={(e) => setFotoMasukUrl(e.target.value)}
-                className="w-full p-2 border rounded-lg text-xs"
+                value={fotoMasukUrl.startsWith('data:') ? '' : fotoMasukUrl}
+                onChange={(e) => {
+                  setFotoMasukFileName('');
+                  setFotoMasukUrl(e.target.value);
+                }}
+                placeholder="https://... (opsional jika sudah upload file)"
+                className="w-full p-2 border border-slate-300 rounded-lg text-xs"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t">
               <button
+                type="button"
                 onClick={() => setIsFotoMasukModalOpen(false)}
                 className="px-3 py-1.5 border rounded-lg text-slate-600 font-semibold cursor-pointer"
               >
                 Tutup
               </button>
               <button
+                type="button"
                 onClick={handleSaveFotoMasuk}
-                className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg font-bold cursor-pointer"
+                disabled={isProcessingFoto}
+                className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg font-bold cursor-pointer disabled:opacity-50"
               >
                 Simpan Foto
               </button>
@@ -1771,13 +1910,14 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
           MODAL FOTO TAMAT BELAJAR (KELAS XII)
           ======================================================== */}
       {isFotoTamatModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 no-print">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-slate-900 shadow-2xl space-y-4 text-xs font-sans">
             <div className="flex justify-between items-center border-b pb-2">
               <h3 className="font-bold text-sm flex items-center gap-2">
                 <GraduationCap className="w-4 h-4 text-amber-600" /> Pas Foto Tamat Belajar (Kelas XII)
               </h3>
               <button
+                type="button"
                 onClick={() => setIsFotoTamatModalOpen(false)}
                 className="text-slate-400 hover:text-slate-700 cursor-pointer"
               >
@@ -1785,36 +1925,83 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
               </button>
             </div>
 
-            <div className="w-32 h-40 mx-auto bg-slate-100 rounded-lg overflow-hidden border-2 border-slate-300">
-              <img
-                src={fotoTamatUrl}
-                alt="Foto Tamat"
-                className="w-full h-full object-cover"
+            <div className="w-32 h-40 mx-auto bg-slate-100 rounded-lg overflow-hidden border-2 border-slate-300 flex items-center justify-center">
+              {fotoTamatUrl ? (
+                <img
+                  src={fotoTamatUrl}
+                  alt="Foto Tamat"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-center text-slate-400 p-2">
+                  <GraduationCap className="w-6 h-6 mx-auto mb-1" />
+                  <span className="text-[10px]">Belum ada foto</span>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <input
+                ref={fotoTamatInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadFotoTamatFile}
+                className="hidden"
               />
+              <button
+                type="button"
+                onClick={() => fotoTamatInputRef.current?.click()}
+                disabled={isProcessingFoto}
+                className="w-full py-2.5 px-3 bg-amber-50 hover:bg-amber-100 border-2 border-dashed border-amber-400 text-amber-900 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer transition"
+              >
+                <Upload className="w-4 h-4" />
+                <span>
+                  {isProcessingFoto
+                    ? 'Memproses foto...'
+                    : 'Upload Foto dari HP / PC (Galeri / Kamera)'}
+                </span>
+              </button>
+              {fotoTamatFileName && (
+                <p className="text-[11px] text-emerald-700 font-semibold text-center truncate">
+                  File dipilih: {fotoTamatFileName}
+                </p>
+              )}
+              {fotoUploadError && (
+                <p className="text-[11px] text-rose-600 font-semibold text-center">
+                  {fotoUploadError}
+                </p>
+              )}
             </div>
 
             <div>
               <label className="block text-slate-600 font-bold mb-1">
-                URL / Ganti Foto Kelulusan:
+                Atau Tempel URL Foto:
               </label>
               <input
                 type="text"
-                value={fotoTamatUrl}
-                onChange={(e) => setFotoTamatUrl(e.target.value)}
-                className="w-full p-2 border rounded-lg text-xs"
+                value={fotoTamatUrl.startsWith('data:') ? '' : fotoTamatUrl}
+                onChange={(e) => {
+                  setFotoTamatFileName('');
+                  setFotoTamatUrl(e.target.value);
+                }}
+                placeholder="https://... (opsional jika sudah upload file)"
+                className="w-full p-2 border border-slate-300 rounded-lg text-xs"
               />
             </div>
 
             <div className="flex justify-end gap-2 pt-2 border-t">
               <button
+                type="button"
                 onClick={() => setIsFotoTamatModalOpen(false)}
                 className="px-3 py-1.5 border rounded-lg text-slate-600 font-semibold cursor-pointer"
               >
                 Tutup
               </button>
               <button
+                type="button"
                 onClick={handleSaveFotoTamat}
-                className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold cursor-pointer"
+                disabled={isProcessingFoto}
+                className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold cursor-pointer disabled:opacity-50"
               >
                 Simpan Foto
               </button>

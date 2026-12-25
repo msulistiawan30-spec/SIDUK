@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Student, SchoolSettings, SubjectScore } from '../types';
+import { readAndCompressImage } from '../utils/imageUpload';
 import {
   Edit3,
   FileSpreadsheet,
@@ -52,6 +53,59 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
   const [isMutasiModalOpen, setIsMutasiModalOpen] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isDownloadDropdownOpen, setIsDownloadDropdownOpen] = useState(false);
+
+  // Foto Awal Masuk & Foto Tamat Upload State
+  const [fotoMasukDraft, setFotoMasukDraft] = useState(student.photoUrl || '');
+  const [fotoTamatDraft, setFotoTamatDraft] = useState(student.photoUrlTamat || '');
+  const [fotoMasukFileName, setFotoMasukFileName] = useState('');
+  const [fotoTamatFileName, setFotoTamatFileName] = useState('');
+  const [fotoUploadError, setFotoUploadError] = useState<string | null>(null);
+  const [isProcessingFoto, setIsProcessingFoto] = useState(false);
+  const [photoSaveNotice, setPhotoSaveNotice] = useState<string | null>(null);
+  const fotoMasukInputRef = useRef<HTMLInputElement>(null);
+  const fotoTamatInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setFotoMasukDraft(student.photoUrl || '');
+    setFotoTamatDraft(student.photoUrlTamat || '');
+    setFotoMasukFileName('');
+    setFotoTamatFileName('');
+    setFotoUploadError(null);
+  }, [student.id, student.photoUrl, student.photoUrlTamat]);
+
+  const handleUploadFotoMasuk = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFotoUploadError(null);
+    setIsProcessingFoto(true);
+    try {
+      const compressed = await readAndCompressImage(file);
+      setFotoMasukDraft(compressed);
+      setFotoMasukFileName(file.name);
+    } catch (err: any) {
+      setFotoUploadError(err?.message || 'Gagal membaca file foto.');
+    } finally {
+      setIsProcessingFoto(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleUploadFotoTamat = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFotoUploadError(null);
+    setIsProcessingFoto(true);
+    try {
+      const compressed = await readAndCompressImage(file);
+      setFotoTamatDraft(compressed);
+      setFotoTamatFileName(file.name);
+    } catch (err: any) {
+      setFotoUploadError(err?.message || 'Gagal membaca file foto.');
+    } finally {
+      setIsProcessingFoto(false);
+      e.target.value = '';
+    }
+  };
 
   // Mutasi state
   const [mutasiType, setMutasiType] = useState('Pindah Sekolah');
@@ -214,7 +268,10 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
           {/* Foto Masuk (Cyan) */}
           <button
             type="button"
-            onClick={() => setIsFotoMasukOpen(true)}
+            onClick={() => {
+              setFotoUploadError(null);
+              setIsFotoMasukOpen(true);
+            }}
             className="px-3.5 py-2 bg-[#06b6d4] hover:bg-[#0891b2] text-white font-bold rounded-lg flex items-center gap-1.5 transition cursor-pointer shadow-xs"
           >
             <Camera className="w-3.5 h-3.5" />
@@ -224,7 +281,10 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
           {/* Foto Tamat (Teal) */}
           <button
             type="button"
-            onClick={() => setIsFotoTamatOpen(true)}
+            onClick={() => {
+              setFotoUploadError(null);
+              setIsFotoTamatOpen(true);
+            }}
             className="px-3.5 py-2 bg-[#0d9488] hover:bg-[#0f766e] text-white font-bold rounded-lg flex items-center gap-1.5 transition cursor-pointer shadow-xs"
           >
             <GraduationCap className="w-3.5 h-3.5" />
@@ -357,13 +417,23 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
 
             <div className="relative">
               {/* Photo Box */}
-              <div className="absolute right-0 top-0 w-28 h-36 border border-slate-400 p-1 bg-slate-50 text-center flex flex-col justify-between items-center shadow-2xs">
-                <div className="w-20 h-24 bg-slate-200 overflow-hidden mt-1 border border-slate-300 flex items-center justify-center">
+              <div
+                onClick={() => {
+                  setFotoUploadError(null);
+                  setIsFotoMasukOpen(true);
+                }}
+                title="Klik untuk upload atau ganti Foto Awal Masuk dari HP / PC"
+                className="absolute right-0 top-0 w-28 h-36 border border-slate-400 p-1 bg-slate-50 text-center flex flex-col justify-between items-center shadow-2xs cursor-pointer group hover:border-cyan-600 transition"
+              >
+                <div className="relative w-20 h-24 bg-slate-200 overflow-hidden mt-1 border border-slate-300 flex items-center justify-center">
                   {student.photoUrl ? (
                     <img src={student.photoUrl} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <span className="text-xl font-bold text-slate-400">{student.fullName.charAt(0)}</span>
                   )}
+                  <div className="no-print absolute inset-x-0 bottom-0 bg-cyan-700/85 text-white text-[8px] font-bold py-0.5 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1">
+                    <Upload className="w-2.5 h-2.5" /> Upload
+                  </div>
                 </div>
                 <span className="text-[7px] uppercase font-bold text-slate-500 leading-tight">
                   Cap tiga jari tengah tangan kiri &amp; tanda tangan di atas pas photo
@@ -644,15 +714,26 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
         </div>
       )}
 
+      {photoSaveNotice && (
+        <div className="fixed bottom-5 right-5 z-50 bg-emerald-700 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-xs font-bold no-print">
+          <CheckCircle className="w-4 h-4 shrink-0" />
+          <span>{photoSaveNotice}</span>
+        </div>
+      )}
+
       {/* MODAL: FOTO MASUK */}
       {isFotoMasukOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4 no-print">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Camera className="w-5 h-5 text-cyan-600" /> Upload Foto Awal Masuk Sekolah
               </h3>
-              <button onClick={() => setIsFotoMasukOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setIsFotoMasukOpen(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -662,21 +743,71 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
                 Foto awal masuk kelas X SMK dengan seragam kejuruan/putih abu resmi.
               </p>
             </div>
-            <div className="space-y-1.5 text-xs">
-              <label className="block text-slate-700 font-bold">Pilih File Foto Baru</label>
-              <input type="file" accept="image/*" className="w-full p-2 border rounded bg-white text-xs" />
-              <p className="text-[10px] text-slate-400">Pilih file foto (JPG/PNG/WebP, maks 2MB)...</p>
+            <div className="w-28 h-36 mx-auto bg-slate-100 rounded-lg overflow-hidden border-2 border-slate-300 flex items-center justify-center">
+              {fotoMasukDraft ? (
+                <img src={fotoMasukDraft} alt="Preview Foto Masuk" className="w-full h-full object-cover" />
+              ) : (
+                <div className="text-center text-slate-400 p-2">
+                  <Camera className="w-6 h-6 mx-auto mb-1" />
+                  <span className="text-[10px]">Belum ada foto</span>
+                </div>
+              )}
+            </div>
+            <div className="space-y-2 text-xs">
+              <label className="block text-slate-700 font-bold">Pilih Foto dari HP / PC</label>
+              <input
+                ref={fotoMasukInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadFotoMasuk}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fotoMasukInputRef.current?.click()}
+                disabled={isProcessingFoto}
+                className="w-full py-2.5 px-3 bg-cyan-50 hover:bg-cyan-100 border-2 border-dashed border-cyan-400 text-cyan-800 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer transition"
+              >
+                <Upload className="w-4 h-4" />
+                <span>
+                  {isProcessingFoto ? 'Memproses foto...' : 'Pilih File dari Galeri HP / Komputer'}
+                </span>
+              </button>
+              {fotoMasukFileName && (
+                <p className="text-[11px] text-emerald-700 font-semibold truncate">
+                  File dipilih: {fotoMasukFileName}
+                </p>
+              )}
+              {fotoUploadError && (
+                <p className="text-[11px] text-rose-600 font-semibold">{fotoUploadError}</p>
+              )}
+              <p className="text-[10px] text-slate-400">Mendukung JPG/PNG/WebP langsung dari HP atau PC.</p>
             </div>
             <div className="flex justify-end gap-2 pt-3">
-              <button onClick={() => setIsFotoMasukOpen(false)} className="px-4 py-2 border rounded text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setIsFotoMasukOpen(false)}
+                className="px-4 py-2 border rounded text-xs font-semibold cursor-pointer"
+              >
                 Batal
               </button>
               <button
+                type="button"
+                disabled={isProcessingFoto}
                 onClick={() => {
+                  onUpdateStudent({
+                    ...student,
+                    photoUrl: fotoMasukDraft,
+                    documents: {
+                      ...student.documents,
+                      pasFoto: Boolean(fotoMasukDraft),
+                    },
+                  });
                   setIsFotoMasukOpen(false);
-                  alert('Foto awal masuk berhasil disimpan!');
+                  setPhotoSaveNotice('Foto awal masuk berhasil disimpan!');
+                  setTimeout(() => setPhotoSaveNotice(null), 3500);
                 }}
-                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold"
+                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 Simpan Foto Masuk
               </button>
@@ -687,13 +818,17 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
 
       {/* MODAL: FOTO TAMAT */}
       {isFotoTamatOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4 no-print">
           <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <GraduationCap className="w-5 h-5 text-teal-600" /> Upload Pas Foto Tamat Belajar (Kelulusan)
               </h3>
-              <button onClick={() => setIsFotoTamatOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setIsFotoTamatOpen(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -703,21 +838,67 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
                 Pas foto resmi kelulusan / akhir pendidikan berseragam sekolah lengkap atau jas/almamater untuk buku induk dan ijazah.
               </p>
             </div>
-            <div className="space-y-1.5 text-xs">
-              <label className="block text-slate-700 font-bold">Pilih File Foto Baru</label>
-              <input type="file" accept="image/*" className="w-full p-2 border rounded bg-white text-xs" />
-              <p className="text-[10px] text-slate-400">Pilih file foto (JPG/PNG/WebP, maks 2MB)...</p>
+            <div className="w-28 h-36 mx-auto bg-slate-100 rounded-lg overflow-hidden border-2 border-slate-300 flex items-center justify-center">
+              {fotoTamatDraft ? (
+                <img src={fotoTamatDraft} alt="Preview Foto Tamat" className="w-full h-full object-cover" />
+              ) : (
+                <div className="text-center text-slate-400 p-2">
+                  <GraduationCap className="w-6 h-6 mx-auto mb-1" />
+                  <span className="text-[10px]">Belum ada foto</span>
+                </div>
+              )}
+            </div>
+            <div className="space-y-2 text-xs">
+              <label className="block text-slate-700 font-bold">Pilih Foto dari HP / PC</label>
+              <input
+                ref={fotoTamatInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadFotoTamat}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fotoTamatInputRef.current?.click()}
+                disabled={isProcessingFoto}
+                className="w-full py-2.5 px-3 bg-teal-50 hover:bg-teal-100 border-2 border-dashed border-teal-400 text-teal-800 rounded-xl font-bold flex items-center justify-center gap-2 cursor-pointer transition"
+              >
+                <Upload className="w-4 h-4" />
+                <span>
+                  {isProcessingFoto ? 'Memproses foto...' : 'Pilih File dari Galeri HP / Komputer'}
+                </span>
+              </button>
+              {fotoTamatFileName && (
+                <p className="text-[11px] text-emerald-700 font-semibold truncate">
+                  File dipilih: {fotoTamatFileName}
+                </p>
+              )}
+              {fotoUploadError && (
+                <p className="text-[11px] text-rose-600 font-semibold">{fotoUploadError}</p>
+              )}
+              <p className="text-[10px] text-slate-400">Mendukung JPG/PNG/WebP langsung dari HP atau PC.</p>
             </div>
             <div className="flex justify-end gap-2 pt-3">
-              <button onClick={() => setIsFotoTamatOpen(false)} className="px-4 py-2 border rounded text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setIsFotoTamatOpen(false)}
+                className="px-4 py-2 border rounded text-xs font-semibold cursor-pointer"
+              >
                 Batal
               </button>
               <button
+                type="button"
+                disabled={isProcessingFoto}
                 onClick={() => {
+                  onUpdateStudent({
+                    ...student,
+                    photoUrlTamat: fotoTamatDraft,
+                  });
                   setIsFotoTamatOpen(false);
-                  alert('Foto kelulusan tamat belajar berhasil disimpan!');
+                  setPhotoSaveNotice('Foto kelulusan tamat belajar berhasil disimpan!');
+                  setTimeout(() => setPhotoSaveNotice(null), 3500);
                 }}
-                className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded text-xs font-bold"
+                className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded text-xs font-bold cursor-pointer disabled:opacity-50"
               >
                 Simpan Foto Tamat
               </button>

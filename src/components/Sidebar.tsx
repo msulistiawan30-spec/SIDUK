@@ -31,6 +31,7 @@ import {
   X,
   Settings,
   Camera,
+  Cloud,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -83,6 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { key: 'register-induk', label: 'Register Buku Induk', icon: ListOrdered },
     { key: 'buku-klapper', label: 'Buku Klapper (A-Z)', icon: FileSpreadsheet, highlight: true },
     { key: 'buku-mutasi', label: 'Buku Mutasi', icon: ArrowLeftRight },
+    { key: 'google-drive', label: 'Google Drive & Cadangan', icon: Cloud, highlight: true },
   ];
 
   const sistemItems = [

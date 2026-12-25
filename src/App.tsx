@@ -24,11 +24,13 @@ import {
   initialSchoolSettings,
   initialAuditLogs,
 } from './data/initialData';
+import { getOfficialNomorUrut } from './data/nomorUrutRegisterData';
 
 import { LoginView } from './components/LoginView';
 import { PublicVerificationView } from './components/PublicVerificationView';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { DashboardView } from './components/DashboardView';
 import { StudentManagement } from './components/StudentManagement';
 import { BukuIndukPreviewModal } from './components/BukuIndukPreviewModal';
@@ -64,6 +66,7 @@ import { ManajemenMutasiView } from './components/ManajemenMutasiView';
 import { TracerAlumniView } from './components/TracerAlumniView';
 import { ArsipAlumniMutasiView } from './components/ArsipAlumniMutasiView';
 import { UploadFotoMassalView } from './components/UploadFotoMassalView';
+import { GoogleDriveView } from './components/GoogleDriveView';
 
 export default function App() {
   // Authentication State
@@ -125,37 +128,86 @@ export default function App() {
   });
 
   const [students, setStudents] = useState<Student[]>(() => {
+    const DATASET_VERSION = '1145-v1';
+    const currentVersion = localStorage.getItem('siduk_dataset_version');
     const saved = localStorage.getItem('siduk_students');
     if (saved) {
       try {
         const parsed: Student[] = JSON.parse(saved);
-        // Ensure synchronization with updated SMKN Dander master dataset
-        if (parsed.length > 0 && parsed[0]?.fullName === 'A. RIZKI ALFINUN NAJIB') {
+        if (currentVersion === DATASET_VERSION && parsed.length >= 1145) {
           const seen = new Set<string>();
           return parsed.map((s, idx) => {
+            const officialReg = getOfficialNomorUrut(s, idx + 1);
             if (!s.id || seen.has(s.id)) {
               const uniqueId = `s-${String(idx + 1).padStart(3, '0')}`;
               seen.add(uniqueId);
-              return { ...s, id: uniqueId, registrationNumber: idx + 1 };
+              return { ...s, id: uniqueId, registrationNumber: officialReg };
             }
             seen.add(s.id);
-            return s;
+            return s.registrationNumber === officialReg
+              ? s
+              : { ...s, registrationNumber: officialReg };
           });
         }
+        // Migrate old 60-student dataset to synchronized 1145 master dataset
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const masterNipds = new Set(initialStudents.map((m) => m.nipd));
+          const savedByNipd = new Map(parsed.map((s) => [s.nipd, s]));
+          const customAdded = parsed.filter(
+            (s) => s.nipd && !masterNipds.has(s.nipd) && s.fullName !== 'BUNGA GOODAYANA'
+          );
+          const mergedMaster = initialStudents.map((master) => {
+            const existing = savedByNipd.get(master.nipd);
+            if (!existing) return master;
+            const hasUploadedPhoto = existing.photoUrl?.startsWith('data:');
+            const hasUploadedTamat = existing.photoUrlTamat?.startsWith('data:');
+            return {
+              ...master,
+              status: existing.status || master.status,
+              catatanKhusus: existing.catatanKhusus || master.catatanKhusus,
+              avgScore: existing.avgScore ?? master.avgScore,
+              documents: existing.documents || master.documents,
+              photoUrl: hasUploadedPhoto ? existing.photoUrl : master.photoUrl,
+              photoUrlTamat: hasUploadedTamat ? existing.photoUrlTamat : master.photoUrlTamat,
+            };
+          });
+          localStorage.setItem('siduk_dataset_version', DATASET_VERSION);
+          return [...customAdded, ...mergedMaster];
+        }
       } catch {
+        localStorage.setItem('siduk_dataset_version', DATASET_VERSION);
         return initialStudents;
       }
     }
+    localStorage.setItem('siduk_dataset_version', DATASET_VERSION);
     return initialStudents;
   });
 
   const [programs, setPrograms] = useState<ProgramKeahlian[]>(() => {
     const saved = localStorage.getItem('siduk_programs');
-    return saved ? JSON.parse(saved) : initialProgramKeahlian;
+    if (saved) {
+      try {
+        const parsed: ProgramKeahlian[] = JSON.parse(saved);
+        const total = parsed.reduce((sum, p) => sum + (p.totalStudents || 0), 0);
+        if (total >= 1145) return parsed;
+      } catch {
+        // fallback to synced initialProgramKeahlian
+      }
+    }
+    return initialProgramKeahlian;
   });
   const [classes, setClasses] = useState<SchoolClass[]>(() => {
     const saved = localStorage.getItem('siduk_classes');
-    return saved ? JSON.parse(saved) : initialClasses;
+    if (saved) {
+      try {
+        const parsed: SchoolClass[] = JSON.parse(saved);
+        const total = parsed.reduce((sum, c) => sum + (c.studentCount || 0), 0);
+        if (total >= 1145) return parsed;
+      } catch {
+        // fallback to synced initialClasses
+      }
+    }
+    return initialClasses;
   });
   const [scores] = useState<SubjectScore[]>(initialSubjectScores);
   const [pklList] = useState<PKLRecord[]>(initialPKL);
@@ -292,19 +344,25 @@ export default function App() {
   if (!isLoggedIn) {
     if (isPublicVerification) {
       return (
-        <PublicVerificationView
-          schoolSettings={schoolSettings}
-          students={students}
-          onBackToLogin={() => setIsPublicVerification(false)}
-        />
+        <>
+          <PublicVerificationView
+            schoolSettings={schoolSettings}
+            students={students}
+            onBackToLogin={() => setIsPublicVerification(false)}
+          />
+          <OfflineIndicator />
+        </>
       );
     }
     return (
-      <LoginView
-        schoolSettings={schoolSettings}
-        onLogin={handleLogin}
-        onOpenVerification={() => setIsPublicVerification(true)}
-      />
+      <>
+        <LoginView
+          schoolSettings={schoolSettings}
+          onLogin={handleLogin}
+          onOpenVerification={() => setIsPublicVerification(true)}
+        />
+        <OfflineIndicator />
+      </>
     );
   }
 
@@ -562,6 +620,14 @@ export default function App() {
             />
           )}
 
+          {currentMenu === 'google-drive' && (
+            <GoogleDriveView
+              students={students}
+              schoolSettings={schoolSettings}
+              onNavigate={(menu) => setCurrentMenu(menu)}
+            />
+          )}
+
           {currentMenu === 'profil' && (
             <ProfileView
               schoolSettings={schoolSettings}
@@ -674,6 +740,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }

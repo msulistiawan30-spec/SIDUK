@@ -59,9 +59,23 @@ export const BukuKlapperView: React.FC<BukuKlapperViewProps> = ({
     if (s.nisn) studentMapByNipd.set(s.nisn.trim(), s);
   });
 
-  // Base list of all 1,144 students sorted alphabetically
-  const allKlapperStudents = officialRegister1144
-    .map((record) => {
+  // Base list of all students sorted alphabetically (1,144 official register + any extra/added students from state)
+  const officialNipds = new Set(officialRegister1144.map((r) => r.nipd.trim()));
+  const extraStudents = students
+    .filter((s) => s.nipd && !officialNipds.has(s.nipd.trim()))
+    .map((s, idx) => ({
+      reg: s.registrationNumber || officialRegister1144.length + idx + 1,
+      nipd: s.nipd,
+      nisn: s.nisn,
+      fullName: s.fullName,
+      gender: s.gender || 'L',
+      currentClass: `${s.currentClass} / Fase ${s.fase || 'E'}`,
+      status: s.status === 'Mutasi Keluar' ? 'MUTASI KELUAR' : s.status || 'AKTIF',
+      admissionYear: s.admissionDate?.slice(0, 4) || '2026',
+    }));
+
+  const allKlapperStudents = [
+    ...officialRegister1144.map((record) => {
       const matched = studentMapByNipd.get(record.nipd) || studentMapByNipd.get(record.nisn);
       const isMutasi =
         record.fullName.toUpperCase().includes('BUNGA GOODAY') ||
@@ -74,8 +88,9 @@ export const BukuKlapperView: React.FC<BukuKlapperViewProps> = ({
         status: statusText,
         admissionYear: '2026',
       };
-    })
-    .sort((a, b) => a.fullName.localeCompare(b.fullName, 'id', { sensitivity: 'base' }));
+    }),
+    ...extraStudents,
+  ].sort((a, b) => a.fullName.localeCompare(b.fullName, 'id', { sensitivity: 'base' }));
 
   // Group by alphabetical first letter A to Z
   const groupedByLetter = allKlapperStudents.reduce<Record<string, typeof allKlapperStudents>>(

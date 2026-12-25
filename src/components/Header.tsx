@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Student, SchoolSettings } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 import {
   Menu,
   Search,
@@ -137,6 +138,8 @@ export const Header: React.FC<HeaderProps> = ({
 
       {/* Header Info & Actions Matching Screenshot */}
       <div className="flex items-center gap-2 md:gap-3 text-xs">
+        <PWAInstallButton variant="header" />
+
         {/* Jenjang Pill */}
         <div className="flex items-center gap-1.5 bg-[#0284c7] text-white px-2.5 py-1.5 rounded-md font-semibold text-xs shadow-xs">
           <GraduationCap className="w-3.5 h-3.5" />

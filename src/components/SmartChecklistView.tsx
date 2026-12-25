@@ -1005,7 +1005,7 @@ export const SmartChecklistView: React.FC<SmartChecklistViewProps> = ({
               Auto-Fix Data
             </button>
             <span className="px-2.5 py-1 bg-red-600 text-white font-bold text-[11px] rounded-md shadow-2xs">
-              1144 Perlu Update
+              {filteredStudents1.length} Perlu Update
             </span>
           </div>
         </div>
@@ -1147,11 +1147,12 @@ export const SmartChecklistView: React.FC<SmartChecklistViewProps> = ({
           {/* Pagination Footer */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 pt-2">
             <span>
-              Menampilkan {(currentPage1 - 1) * entriesPerPage1 + 1} sampai{' '}
-              {Math.min(currentPage1 * entriesPerPage1, 1143)} dari 1,143 entri
+              Menampilkan {filteredStudents1.length === 0 ? 0 : (currentPage1 - 1) * entriesPerPage1 + 1} sampai{' '}
+              {Math.min(currentPage1 * entriesPerPage1, filteredStudents1.length)} dari{' '}
+              {filteredStudents1.length.toLocaleString('id-ID')} entri
             </span>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap">
               <button
                 disabled={currentPage1 === 1}
                 onClick={() => setCurrentPage1((p) => Math.max(1, p - 1))}
@@ -1159,30 +1160,37 @@ export const SmartChecklistView: React.FC<SmartChecklistViewProps> = ({
               >
                 Sebelumnya
               </button>
-              {[1, 2, 3, 4, 5].map((pageNum) => (
-                <button
-                  key={pageNum}
-                  onClick={() => setCurrentPage1(pageNum)}
-                  className={`w-6 h-6 rounded text-xs font-bold transition flex items-center justify-center cursor-pointer ${
-                    currentPage1 === pageNum
-                      ? 'bg-[#008ba3] text-white'
-                      : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              ))}
-              <span className="px-1 text-slate-400">...</span>
-              <button
-                onClick={() => setCurrentPage1(115)}
-                className={`w-7 h-6 rounded text-xs font-bold transition flex items-center justify-center cursor-pointer ${
-                  currentPage1 === 115
-                    ? 'bg-[#008ba3] text-white'
-                    : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                115
-              </button>
+              {(() => {
+                const pages: (number | string)[] = [];
+                if (totalPages1 <= 7) {
+                  for (let i = 1; i <= totalPages1; i++) pages.push(i);
+                } else {
+                  pages.push(1);
+                  if (currentPage1 > 3) pages.push('...');
+                  const start = Math.max(2, currentPage1 - 1);
+                  const end = Math.min(totalPages1 - 1, currentPage1 + 1);
+                  for (let i = start; i <= end; i++) pages.push(i);
+                  if (currentPage1 < totalPages1 - 2) pages.push('...');
+                  pages.push(totalPages1);
+                }
+                return pages.map((item, idx) =>
+                  typeof item === 'string' ? (
+                    <span key={`e1-${idx}`} className="px-1 text-slate-400">...</span>
+                  ) : (
+                    <button
+                      key={item}
+                      onClick={() => setCurrentPage1(item)}
+                      className={`min-w-[26px] h-6 px-1.5 rounded text-xs font-bold transition flex items-center justify-center cursor-pointer ${
+                        currentPage1 === item
+                          ? 'bg-[#008ba3] text-white'
+                          : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                );
+              })()}
               <button
                 disabled={currentPage1 === totalPages1}
                 onClick={() => setCurrentPage1((p) => Math.min(totalPages1, p + 1))}
@@ -1211,7 +1219,7 @@ export const SmartChecklistView: React.FC<SmartChecklistViewProps> = ({
           </div>
 
           <span className="px-3 py-1 bg-[#f59e0b] text-white font-bold text-xs rounded shadow-xs">
-            1144 Peserta Didik Belum Lengkap 6 Semester
+            {filteredStudents2.length} Peserta Didik Belum Lengkap 6 Semester
           </span>
         </div>
 
@@ -1388,14 +1396,15 @@ export const SmartChecklistView: React.FC<SmartChecklistViewProps> = ({
             </table>
           </div>
 
-          {/* Section 2 Pagination Footer Persis Gambar */}
+          {/* Section 2 Pagination Footer */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 pt-3 border-t border-slate-100">
             <span>
-              Menampilkan {(currentPage2 - 1) * entriesPerPage2 + 1} sampai{' '}
-              {Math.min(currentPage2 * entriesPerPage2, 1144)} dari 1,144 entri
+              Menampilkan {filteredStudents2.length === 0 ? 0 : (currentPage2 - 1) * entriesPerPage2 + 1} sampai{' '}
+              {Math.min(currentPage2 * entriesPerPage2, filteredStudents2.length)} dari{' '}
+              {filteredStudents2.length.toLocaleString('id-ID')} entri
             </span>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-wrap">
               <button
                 disabled={currentPage2 === 1}
                 onClick={() => setCurrentPage2((p) => Math.max(1, p - 1))}
@@ -1403,30 +1412,37 @@ export const SmartChecklistView: React.FC<SmartChecklistViewProps> = ({
               >
                 Sebelumnya
               </button>
-              {[1, 2, 3, 4, 5].map((pageNum) => (
-                <button
-                  key={pageNum}
-                  onClick={() => setCurrentPage2(pageNum)}
-                  className={`w-6 h-6 rounded text-xs font-bold transition flex items-center justify-center cursor-pointer ${
-                    currentPage2 === pageNum
-                      ? 'bg-[#008ba3] text-white'
-                      : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              ))}
-              <span className="px-1 text-slate-400">...</span>
-              <button
-                onClick={() => setCurrentPage2(115)}
-                className={`w-7 h-6 rounded text-xs font-bold transition flex items-center justify-center cursor-pointer ${
-                  currentPage2 === 115
-                    ? 'bg-[#008ba3] text-white'
-                    : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                115
-              </button>
+              {(() => {
+                const pages: (number | string)[] = [];
+                if (totalPages2 <= 7) {
+                  for (let i = 1; i <= totalPages2; i++) pages.push(i);
+                } else {
+                  pages.push(1);
+                  if (currentPage2 > 3) pages.push('...');
+                  const start = Math.max(2, currentPage2 - 1);
+                  const end = Math.min(totalPages2 - 1, currentPage2 + 1);
+                  for (let i = start; i <= end; i++) pages.push(i);
+                  if (currentPage2 < totalPages2 - 2) pages.push('...');
+                  pages.push(totalPages2);
+                }
+                return pages.map((item, idx) =>
+                  typeof item === 'string' ? (
+                    <span key={`e2-${idx}`} className="px-1 text-slate-400">...</span>
+                  ) : (
+                    <button
+                      key={item}
+                      onClick={() => setCurrentPage2(item)}
+                      className={`min-w-[26px] h-6 px-1.5 rounded text-xs font-bold transition flex items-center justify-center cursor-pointer ${
+                        currentPage2 === item
+                          ? 'bg-[#008ba3] text-white'
+                          : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                );
+              })()}
               <button
                 disabled={currentPage2 === totalPages2}
                 onClick={() => setCurrentPage2((p) => Math.min(totalPages2, p + 1))}
@@ -1443,7 +1459,7 @@ export const SmartChecklistView: React.FC<SmartChecklistViewProps> = ({
       <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
         <p>
           Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by{' '}
-          <strong className="text-sky-600">Syntax Trust</strong>. All rights reserved.
+          <strong className="text-sky-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved.
         </p>
         <span className="font-semibold text-slate-600">Version 1.2.0</span>
       </div>

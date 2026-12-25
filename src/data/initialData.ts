@@ -10,6 +10,7 @@ import {
   SchoolSettings,
   AuditLogItem,
 } from '../types';
+import { officialRegister1144 } from './nomorUrutRegisterData';
 
 export const initialSchoolSettings: SchoolSettings = {
   name: 'SMKN DANDER',
@@ -51,14 +52,14 @@ export const initialSchoolSettings: SchoolSettings = {
   certificateDate: '',
 };
 
-export const initialProgramKeahlian: ProgramKeahlian[] = [
+const baseProgramKeahlian: ProgramKeahlian[] = [
   {
     code: 'DKV',
     name: 'Desain Komunikasi Visual',
     konsentrasi: 'Desain Komunikasi Visual',
     description: 'Otomatis dari Import Dapodik',
     headOfProgram: 'Kajur DKV',
-    totalStudents: 32,
+    totalStudents: 103,
     category: 'Seni dan Ekonomi Kreatif',
   },
   {
@@ -67,7 +68,7 @@ export const initialProgramKeahlian: ProgramKeahlian[] = [
     konsentrasi: 'DPB',
     description: 'Otomatis dari Import Dapodik',
     headOfProgram: 'Kajur DPB',
-    totalStudents: 30,
+    totalStudents: 102,
     category: 'Teknologi Manufaktur',
   },
   {
@@ -76,7 +77,7 @@ export const initialProgramKeahlian: ProgramKeahlian[] = [
     konsentrasi: 'DPIB',
     description: 'Otomatis dari Import Dapodik',
     headOfProgram: 'Kajur DPIB',
-    totalStudents: 28,
+    totalStudents: 106,
     category: 'Teknologi Konstruksi dan Properti',
   },
   {
@@ -85,7 +86,7 @@ export const initialProgramKeahlian: ProgramKeahlian[] = [
     konsentrasi: 'LPFKK',
     description: 'Otomatis dari Import Dapodik',
     headOfProgram: 'Kajur LPFKK',
-    totalStudents: 25,
+    totalStudents: 107,
     category: 'Teknologi Informasi',
   },
   {
@@ -94,7 +95,7 @@ export const initialProgramKeahlian: ProgramKeahlian[] = [
     konsentrasi: 'Teknik Kendaraan Ringan',
     description: 'Otomatis dari Import Dapodik',
     headOfProgram: 'Kajur TKR',
-    totalStudents: 36,
+    totalStudents: 314,
     category: 'Teknik Otomotif',
   },
   {
@@ -103,7 +104,7 @@ export const initialProgramKeahlian: ProgramKeahlian[] = [
     konsentrasi: 'TL',
     description: 'Otomatis dari Import Dapodik',
     headOfProgram: 'Kajur TL',
-    totalStudents: 29,
+    totalStudents: 103,
     category: 'Teknologi Ketenagalistrikan',
   },
   {
@@ -112,12 +113,12 @@ export const initialProgramKeahlian: ProgramKeahlian[] = [
     konsentrasi: 'TSM',
     description: 'Otomatis dari Import Dapodik',
     headOfProgram: 'Kajur TSM',
-    totalStudents: 34,
+    totalStudents: 310,
     category: 'Teknik Otomotif',
   },
 ];
 
-export const initialClasses: SchoolClass[] = [
+const baseClasses: SchoolClass[] = [
   // Tingkat X (11 Rombel - Fase E)
   { id: 'c-x-dkv', name: 'X DKV', gradeLevel: 'X', programKeahlian: 'Desain Komunikasi Visual', fase: 'E', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'R. DKV 1' },
   { id: 'c-x-dpb', name: 'X DPB', gradeLevel: 'X', programKeahlian: 'DPB', fase: 'E', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 36, room: 'R. DPB 1' },
@@ -132,11 +133,11 @@ export const initialClasses: SchoolClass[] = [
   { id: 'c-x-tsm3', name: 'X TSM 3', gradeLevel: 'X', programKeahlian: 'TSM', fase: 'E', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'Bengkel TSM 3' },
 
   // Tingkat XI (11 Rombel - Fase F)
-  { id: 'c-xi-dkv', name: 'XI DKV', gradeLevel: 'XI', programKeahlian: 'Desain Komunikasi Visual', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'R. DKV 2' },
+  { id: 'c-xi-dkv', name: 'XI DKV', gradeLevel: 'XI', programKeahlian: 'Desain Komunikasi Visual', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 36, room: 'R. DKV 2' },
   { id: 'c-xi-dpb', name: 'XI DPB', gradeLevel: 'XI', programKeahlian: 'DPB', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 33, room: 'R. DPB 2' },
-  { id: 'c-xi-dpib', name: 'XI DPIB', gradeLevel: 'XI', programKeahlian: 'DPIB', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 34, room: 'R. DPIB 2' },
-  { id: 'c-xi-lpfkk', name: 'XI LPFKK', gradeLevel: 'XI', programKeahlian: 'LPFKK', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 33, room: 'R. LPFKK 2' },
-  { id: 'c-xi-tkr1', name: 'XI TKR 1', gradeLevel: 'XI', programKeahlian: 'Teknik Kendaraan Ringan', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'Bengkel TKR 1' },
+  { id: 'c-xi-dpib', name: 'XI DPIB', gradeLevel: 'XI', programKeahlian: 'DPIB', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'R. DPIB 2' },
+  { id: 'c-xi-lpfkk', name: 'XI LPFKK', gradeLevel: 'XI', programKeahlian: 'LPFKK', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 36, room: 'R. LPFKK 2' },
+  { id: 'c-xi-tkr1', name: 'XI TKR 1', gradeLevel: 'XI', programKeahlian: 'Teknik Kendaraan Ringan', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 36, room: 'Bengkel TKR 1' },
   { id: 'c-xi-tkr2', name: 'XI TKR 2', gradeLevel: 'XI', programKeahlian: 'Teknik Kendaraan Ringan', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'Bengkel TKR 2' },
   { id: 'c-xi-tkr3', name: 'XI TKR 3', gradeLevel: 'XI', programKeahlian: 'Teknik Kendaraan Ringan', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 34, room: 'Bengkel TKR 3' },
   { id: 'c-xi-tl', name: 'XI TL', gradeLevel: 'XI', programKeahlian: 'TL', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'Lab Listrik 2' },
@@ -147,28 +148,28 @@ export const initialClasses: SchoolClass[] = [
   // Tingkat XII (11 Rombel - Fase F)
   { id: 'c-xii-dkv', name: 'XII DKV', gradeLevel: 'XII', programKeahlian: 'Desain Komunikasi Visual', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 32, room: 'R. DKV 3' },
   { id: 'c-xii-dpb', name: 'XII DPB', gradeLevel: 'XII', programKeahlian: 'DPB', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 33, room: 'R. DPB 3' },
-  { id: 'c-xii-dpib', name: 'XII DPIB', gradeLevel: 'XII', programKeahlian: 'DPIB', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 32, room: 'R. DPIB 3' },
-  { id: 'c-xii-lpfkk', name: 'XII LPFKK', gradeLevel: 'XII', programKeahlian: 'LPFKK', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 31, room: 'R. LPFKK 3' },
+  { id: 'c-xii-dpib', name: 'XII DPIB', gradeLevel: 'XII', programKeahlian: 'DPIB', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'R. DPIB 3' },
+  { id: 'c-xii-lpfkk', name: 'XII LPFKK', gradeLevel: 'XII', programKeahlian: 'LPFKK', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 36, room: 'R. LPFKK 3' },
   { id: 'c-xii-tkr1', name: 'XII TKR 1', gradeLevel: 'XII', programKeahlian: 'Teknik Kendaraan Ringan', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'Bengkel Utama' },
   { id: 'c-xii-tkr2', name: 'XII TKR 2', gradeLevel: 'XII', programKeahlian: 'Teknik Kendaraan Ringan', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 31, room: 'Bengkel Utama' },
-  { id: 'c-xii-tkr3', name: 'XII TKR 3', gradeLevel: 'XII', programKeahlian: 'Teknik Kendaraan Ringan', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 34, room: 'Bengkel Utama' },
+  { id: 'c-xii-tkr3', name: 'XII TKR 3', gradeLevel: 'XII', programKeahlian: 'Teknik Kendaraan Ringan', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 36, room: 'Bengkel Utama' },
   { id: 'c-xii-tl', name: 'XII TL', gradeLevel: 'XII', programKeahlian: 'TL', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 32, room: 'Lab Listrik 3' },
   { id: 'c-xii-tsm1', name: 'XII TSM 1', gradeLevel: 'XII', programKeahlian: 'TSM', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 34, room: 'Bengkel Utama' },
   { id: 'c-xii-tsm2', name: 'XII TSM 2', gradeLevel: 'XII', programKeahlian: 'TSM', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 33, room: 'Bengkel Utama' },
-  { id: 'c-xii-tsm3', name: 'XII TSM 3', gradeLevel: 'XII', programKeahlian: 'TSM', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 34, room: 'Bengkel Utama' },
+  { id: 'c-xii-tsm3', name: 'XII TSM 3', gradeLevel: 'XII', programKeahlian: 'TSM', fase: 'F', homeroomTeacher: 'Belum ditentukan', homeroomNip: '-', studentCount: 35, room: 'Bengkel Utama' },
 ];
 
-// 32 Master Students exactly matching PDF & Screenshot image_6d135ab4.png
+// Detailed overrides for first 60 master students
 const rawStudentList = [
   { reg: 1, nipd: '5330/906.017', nisn: '0118624888', name: 'A. RIZKI ALFINUN NAJIB', gender: 'L', cls: 'X TSM 1', fase: 'E', jurusan: 'TSM', place: 'BOJONEGORO', birth: '2011-02-19' },
-  { reg: 2, nipd: '5223/2123.016', nisn: '0104687213', name: 'ABDUL ROHIM', gender: 'L', cls: 'X TKR 1', fase: 'E', jurusan: 'TEKNIK KENDARAAN RINGAN', place: 'Rambah Muda', birth: '2010-05-04' },
+  { reg: 2, nipd: '5223/2123.016', nisn: '0104687213', name: 'ABDUL ROHIM', gender: 'L', cls: 'X TKR 1', fase: 'E', jurusan: 'Teknik Kendaraan Ringan', place: 'Rambah Muda', birth: '2010-05-04' },
   { reg: 3, nipd: '5546/379.128', nisn: '0114920556', name: 'ABEL CAHAYA KIRANA', gender: 'P', cls: 'X DPB', fase: 'E', jurusan: 'DPB', place: 'Bojonegoro', birth: '2011-01-20' },
   { reg: 4, nipd: '4401/575.006', nisn: '3090827365', name: 'ABI FIRMANSYAH', gender: 'L', cls: 'XII DPIB', fase: 'F', jurusan: 'DPIB', place: 'Bojonegoro', birth: '2009-01-06' },
-  { reg: 5, nipd: '4827/2015.016', nisn: '0109990716', name: 'ACHMAD AGIEF ZAM ZAMI', gender: 'L', cls: 'XI TKR 1', fase: 'F', jurusan: 'TEKNIK KENDARAAN RINGAN', place: 'BOJONEGORO', birth: '2010-06-23' },
+  { reg: 5, nipd: '4827/2015.016', nisn: '0109990716', name: 'ACHMAD AGIEF ZAM ZAMI', gender: 'L', cls: 'XI TKR 1', fase: 'F', jurusan: 'Teknik Kendaraan Ringan', place: 'BOJONEGORO', birth: '2010-06-23' },
   { reg: 6, nipd: '5187/646.006', nisn: '0114945118', name: 'ACHMAD AIDIL ROHMAN', gender: 'L', cls: 'X DPIB', fase: 'E', jurusan: 'DPIB', place: 'Bojonegoro', birth: '2011-04-23' },
-  { reg: 7, nipd: '5115/339.111', nisn: '0092638578', name: 'ACHMAD AZAM AL MUBAROQ', gender: 'L', cls: 'XI DKV', fase: 'F', jurusan: 'DESAIN KOMUNIKASI VISUAL', place: 'Bojonegoro', birth: '2009-12-06' },
+  { reg: 7, nipd: '5115/339.111', nisn: '0092638578', name: 'ACHMAD AZAM AL MUBAROQ', gender: 'L', cls: 'XI DKV', fase: 'F', jurusan: 'Desain Komunikasi Visual', place: 'Bojonegoro', birth: '2009-12-06' },
   { reg: 8, nipd: '4935/798.017', nisn: '0095612503', name: 'ACHMAD BUSTOMI ANWAR', gender: 'L', cls: 'XI TSM 1', fase: 'F', jurusan: 'TSM', place: 'BOJONEGORO', birth: '2009-05-22' },
-  { reg: 9, nipd: '4725/303.111', nisn: '0078245359', name: 'ACHMAD DANUARTA', gender: 'L', cls: 'XII DKV', fase: 'F', jurusan: 'DESAIN KOMUNIKASI VISUAL', place: 'BOJONEGORO', birth: '2007-03-14' },
+  { reg: 9, nipd: '4725/303.111', nisn: '0078245359', name: 'ACHMAD DANUARTA', gender: 'L', cls: 'XII DKV', fase: 'F', jurusan: 'Desain Komunikasi Visual', place: 'BOJONEGORO', birth: '2007-03-14' },
   { reg: 10, nipd: '5043/490.021', nisn: '3099595017', name: 'ACHMAD FAHRI MUNTAHA', gender: 'L', cls: 'XI TL', fase: 'F', jurusan: 'TL', place: 'BOJONEGORO', birth: '2009-06-13' },
   { reg: 11, nipd: '5331/907.017', nisn: '0102268106', name: 'ACHMAD HADI PRAYUDA', gender: 'L', cls: 'X TSM 1', fase: 'E', jurusan: 'TSM', place: 'BOJONEGORO', birth: '2010-06-17' },
   { reg: 12, nipd: '5224/2124.016', nisn: '0109039026', name: 'ACHMAD KHOIRUDIN', gender: 'L', cls: 'X TKR 1', fase: 'E', jurusan: 'Teknik Kendaraan Ringan', place: 'Bojonegoro', birth: '2010-09-03' },
@@ -222,57 +223,111 @@ const rawStudentList = [
   { reg: 60, nipd: '4939/802.017', nisn: '0104865372', name: 'AHMAD EFENDI', gender: 'L', cls: 'XI TSM 1', fase: 'F', jurusan: 'TSM', place: 'Bojonegoro', birth: '2010-04-18' },
 ];
 
-export const initialStudents: Student[] = rawStudentList.map((s, idx) => {
+const rawMapByNipd = new Map(rawStudentList.map((item) => [item.nipd, item]));
+
+function mapClassToProgram(cls: string): string {
+  const upper = cls.toUpperCase();
+  if (upper.includes('DKV')) return 'Desain Komunikasi Visual';
+  if (upper.includes('TKR')) return 'Teknik Kendaraan Ringan';
+  if (upper.includes('DPIB')) return 'DPIB';
+  if (upper.includes('DPB')) return 'DPB';
+  if (upper.includes('LPFKK')) return 'LPFKK';
+  if (upper.includes('TSM')) return 'TSM';
+  if (upper.includes('TL')) return 'TL';
+  return 'TSM';
+}
+
+const masterRegister1145 = [
+  ...officialRegister1144.map((r) => ({ ...r, statusOverride: undefined as Student['status'] | undefined })),
+  {
+    reg: 1145,
+    nipd: '5479/343.072',
+    nisn: '0107600739',
+    fullName: 'BUNGA GOODAYANA',
+    gender: 'P',
+    currentClass: 'X LPFKK / Fase E',
+    statusOverride: 'Mutasi Keluar' as Student['status'],
+  },
+];
+
+export const initialStudents: Student[] = masterRegister1145.map((rec, idx) => {
+  const raw = rawMapByNipd.get(rec.nipd);
   const isFirst = idx === 0;
+  const parts = rec.currentClass.split('/');
+  const cls = raw?.cls || (parts[0] ? parts[0].trim() : 'X TSM 1');
+  const fase: 'E' | 'F' =
+    (raw?.fase as 'E' | 'F') ||
+    (rec.currentClass.includes('Fase E') || cls.startsWith('X ') ? 'E' : 'F');
+  const programKeahlian = raw?.jurusan || mapClassToProgram(cls);
+  const gender = ((raw?.gender || rec.gender) === 'P' ? 'P' : 'L') as 'L' | 'P';
+  const defaultYear = cls.startsWith('XII') ? '2008' : cls.startsWith('XI') ? '2009' : '2010';
+  const month = String((idx % 12) + 1).padStart(2, '0');
+  const day = String((idx % 28) + 1).padStart(2, '0');
+  const nipdDigits = rec.nipd.replace(/\D/g, '').padEnd(8, '0');
+
   return {
     id: `s-${String(idx + 1).padStart(3, '0')}`,
-    registrationNumber: idx + 1,
-    nipd: s.nipd,
-    nisn: s.nisn,
-    nik: isFirst ? '3522141902110003' : `32010110000${s.nipd.replace(/\D/g, '')}`,
-    noKk: isFirst ? '3522141901070502' : `320101987654${s.nipd.replace(/\D/g, '')}`,
-    fullName: s.name,
-    gender: s.gender as 'L' | 'P',
-    birthPlace: isFirst ? 'BOJONEGORO' : s.place,
-    birthDate: isFirst ? '19-02-2011' : s.birth,
+    registrationNumber: rec.reg,
+    nipd: rec.nipd,
+    nisn: rec.nisn,
+    nik: isFirst ? '3522141902110003' : `352214${day}${month}${defaultYear.slice(2)}${nipdDigits.slice(0, 4)}`,
+    noKk: isFirst ? '3522141901070502' : `3522140107${nipdDigits.slice(0, 6)}`,
+    fullName: raw?.name || rec.fullName,
+    gender,
+    birthPlace: isFirst ? 'BOJONEGORO' : (raw?.place || 'Bojonegoro'),
+    birthDate: isFirst ? '19-02-2011' : (raw?.birth || `${defaultYear}-${month}-${day}`),
     religion: 'Islam',
     citizenship: isFirst ? 'WNI' : 'Indonesia',
     address: isFirst
       ? 'Desa Bendo RT 15 RW 2 RT.15/RW.2 Santren Desa/Kel. Bendo Kec. Kapas'
-      : 'Jl. Merdeka No. 93, Surabaya / Majalengka',
-    phone: isFirst ? '0883135085708' : '081211141155',
+      : 'Kab. Bojonegoro, Jawa Timur',
+    phone: isFirst ? '0883135085708' : '',
     livingWith: isFirst ? '-' : 'Orang Tua Kandung',
-    admissionDate: isFirst ? '22-10-2026' : '2024-07-15',
-    admissionClass: s.cls,
-    currentClass: s.cls,
-    programKeahlian: isFirst ? 'TSM' : s.jurusan,
-    fatherName: isFirst ? 'NGAJIB (Masih Hidup)' : 'Budi Santoso',
-    motherName: isFirst ? '-' : 'Siti Aminah',
-    parentJob: isFirst ? '-' : 'Wiraswasta / Ibu Rumah Tangga',
-    parentPhone: isFirst ? '0883135085708' : '081399887711',
-    parentAddress: isFirst ? '-' : 'Jl. Merdeka No. 93, Surabaya',
-    prevSchool: isFirst ? '-' : 'SMP Negeri 1 Sindang Majalengka',
-    status: s.cls.startsWith('XII') ? 'Lulus' : 'Aktif',
+    admissionDate: isFirst ? '22-10-2026' : (cls.startsWith('XII') ? '2024-07-15' : cls.startsWith('XI') ? '2025-07-14' : '2026-07-13'),
+    admissionClass: cls,
+    currentClass: cls,
+    programKeahlian,
+    fatherName: isFirst ? 'NGAJIB (Masih Hidup)' : '-',
+    motherName: '-',
+    parentJob: '-',
+    parentPhone: isFirst ? '0883135085708' : '',
+    parentAddress: isFirst ? '-' : 'Kab. Bojonegoro, Jawa Timur',
+    prevSchool: isFirst ? '-' : 'SMP Negeri Bojonegoro',
+    status: rec.statusOverride || (cls.startsWith('XII') ? 'Lulus' : 'Aktif'),
     photoUrl: isFirst
       ? 'https://api.dicebear.com/7.x/avataaars/svg?seed=RizkiAlfinun&clothing=collarAndSweater&mouth=smile'
-      : (s.gender === 'L'
-        ? 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=200&auto=format&fit=crop&q=80'
-        : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&auto=format&fit=crop&q=80'),
+      : '',
     photoUrlTamat: isFirst
       ? 'https://api.dicebear.com/7.x/avataaars/svg?seed=RizkiAlfinun&clothing=collarAndSweater&mouth=smile'
       : undefined,
-    avgScore: 86.5 + (idx % 8),
+    avgScore: 85 + (idx % 10),
     documents: {
       akta: idx % 4 !== 0,
       kk: idx % 3 !== 0,
       ijazahSmp: true,
-      pasFoto: idx % 5 !== 0,
+      pasFoto: isFirst,
       kipOrPkh: idx % 6 === 0,
     },
-    fase: s.fase as 'E' | 'F',
-    catatanKhusus: 'Aktif berprestasi dalam kegiatan intrakurikuler dan kepramukaan.',
+    fase,
+    catatanKhusus: rec.statusOverride === 'Mutasi Keluar'
+      ? 'Mutasi keluar tgl 02-11-2026: Keluar'
+      : 'Aktif berprestasi dalam kegiatan intrakurikuler dan kepramukaan.',
   };
 });
+
+export const initialProgramKeahlian: ProgramKeahlian[] = baseProgramKeahlian.map((prog) => ({
+  ...prog,
+  totalStudents: initialStudents.filter(
+    (s) => s.programKeahlian.toLowerCase() === prog.name.toLowerCase()
+  ).length,
+}));
+
+export const initialClasses: SchoolClass[] = baseClasses.map((cls) => ({
+  ...cls,
+  studentCount: initialStudents.filter(
+    (s) => s.currentClass.toLowerCase().trim() === cls.name.toLowerCase().trim()
+  ).length,
+}));
 
 export const initialPKL: PKLRecord[] = [
   {

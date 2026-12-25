@@ -271,7 +271,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <footer className="pt-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 gap-2">
         <div>
           Copyright © 2026 <strong className="text-sky-700 font-semibold">Buku Induk Digital</strong>. Powered by{' '}
-          <strong className="text-sky-700 font-semibold">Syntax Trust</strong>. All rights reserved.
+          <strong className="text-sky-700 font-semibold">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved.
         </div>
         <div className="font-mono text-slate-400">Version 1.2.0</div>
       </footer>

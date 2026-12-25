@@ -135,6 +135,23 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
     );
   }, [students, currentClassData]);
 
+  // Live map of student counts per class name
+  const classCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    students.forEach((s) => {
+      const key = s.currentClass?.toLowerCase().trim() || '';
+      map.set(key, (map.get(key) || 0) + 1);
+    });
+    return map;
+  }, [students]);
+
+  const getLiveClassCount = (cls: SchoolClass) =>
+    classCountMap.get(cls.name.toLowerCase().trim()) ?? 0;
+
+  const totalRombelCount = classList.length;
+  const tingkatXCount = classList.filter((c) => c.gradeLevel === 'X').length;
+  const tingkatXICount = classList.filter((c) => c.gradeLevel === 'XI' || c.gradeLevel === 'XII').length;
+
   // Filtered classes
   const filteredClasses = useMemo(() => {
     return classList.filter((c) => {
@@ -451,7 +468,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
 
         {/* Global Footer */}
         <div className="text-center text-xs text-slate-400 pt-8 border-t border-slate-200">
-          Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by <strong className="text-slate-600">Syntax Trust</strong>. All rights reserved. Version 1.2.0
+          Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by <strong className="text-slate-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved. Version 1.2.0
         </div>
       </div>
     );
@@ -791,7 +808,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
 
         {/* Global Footer */}
         <div className="text-center text-xs text-slate-400 pt-8 border-t border-slate-200">
-          Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by <strong className="text-slate-600">Syntax Trust</strong>. All rights reserved. Version 1.2.0
+          Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by <strong className="text-slate-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved. Version 1.2.0
         </div>
       </div>
     );
@@ -864,7 +881,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
             <div className="flex items-center gap-3">
               <div className="bg-white/10 border border-white/20 rounded-xl p-3 text-center min-w-[100px] backdrop-blur-xs">
                 <span className="text-[10px] uppercase font-bold text-sky-200 block">SISWA AKTIF</span>
-                <span className="text-xl font-black text-white">{currentClassData.studentCount}</span>
+                <span className="text-xl font-black text-white">{classStudents.length}</span>
                 <span className="text-[10px] text-white/80 block">Siswa</span>
               </div>
               <div className="bg-white/10 border border-white/20 rounded-xl p-3 text-center min-w-[100px] backdrop-blur-xs">
@@ -883,7 +900,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
               <AlertTriangle className="w-4 h-4 text-slate-950" /> Proteksi Hapus Kelas Aktif
             </h4>
             <p className="text-xs text-slate-900 leading-relaxed max-w-4xl">
-              Kelas ini masih terhubung dengan <strong>{currentClassData.studentCount} Siswa Aktif</strong> dan <strong>0 Data Nilai</strong>. Untuk mencegah kehilangan riwayat akademik siswa, kelas hanya dapat dihapus jika data siswa atau nilai di dalamnya sudah dipindahkan/dikosongkan terlebih dahulu.
+              Kelas ini masih terhubung dengan <strong>{classStudents.length} Siswa Aktif</strong> dan <strong>0 Data Nilai</strong>. Untuk mencegah kehilangan riwayat akademik siswa, kelas hanya dapat dihapus jika data siswa atau nilai di dalamnya sudah dipindahkan/dikosongkan terlebih dahulu.
             </p>
           </div>
           <button
@@ -904,7 +921,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Users className="w-4 h-4" /> Peserta Didik Aktif ({currentClassData.studentCount})
+            <Users className="w-4 h-4" /> Peserta Didik Aktif ({classStudents.length})
           </button>
           <button
             onClick={() => setDetailTab('rekap-nilai')}
@@ -1128,7 +1145,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
 
         {/* Global Footer */}
         <div className="text-center text-xs text-slate-400 pt-8 border-t border-slate-200">
-          Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by <strong className="text-slate-600">Syntax Trust</strong>. All rights reserved. Version 1.2.0
+          Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by <strong className="text-slate-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved. Version 1.2.0
         </div>
       </div>
     );
@@ -1160,7 +1177,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
             <span className="text-[10px] font-black uppercase text-sky-700 tracking-wider block">
               TOTAL ROMBEL KELAS
             </span>
-            <div className="text-2xl font-black text-slate-900">33</div>
+            <div className="text-2xl font-black text-slate-900">{totalRombelCount}</div>
             <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
               <School className="w-3.5 h-3.5 text-slate-400" /> Rombongan Belajar Aktif
             </div>
@@ -1176,7 +1193,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
             <span className="text-[10px] font-black uppercase text-emerald-700 tracking-wider block">
               TOTAL SISWA TERDAFTAR
             </span>
-            <div className="text-2xl font-black text-slate-900">1145</div>
+            <div className="text-2xl font-black text-slate-900">{students.length}</div>
             <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-slate-400" /> Peserta Didik dalam Rombel
             </div>
@@ -1192,7 +1209,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
             <span className="text-[10px] font-black uppercase text-purple-700 tracking-wider block">
               TINGKAT X (FASE E)
             </span>
-            <div className="text-2xl font-black text-slate-900">11 Rombel</div>
+            <div className="text-2xl font-black text-slate-900">{tingkatXCount} Rombel</div>
             <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-slate-400" /> Tingkat Dasar Kejuruan
             </div>
@@ -1208,7 +1225,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
             <span className="text-[10px] font-black uppercase text-amber-700 tracking-wider block">
               TINGKAT XI & XII (FASE F)
             </span>
-            <div className="text-2xl font-black text-slate-900">22 Rombel</div>
+            <div className="text-2xl font-black text-slate-900">{tingkatXICount} Rombel</div>
             <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
               <Monitor className="w-3.5 h-3.5 text-slate-400" /> Konsentrasi & PKL/UKK
             </div>
@@ -1359,7 +1376,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
                             title={`Klik untuk membuka Detail Kelas & Peserta Didik ${cls.name}`}
                             className="px-2 py-0.5 bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-800 hover:text-sky-950 font-bold rounded text-[10px] flex items-center gap-1 cursor-pointer transition shadow-2xs hover:shadow-xs select-none"
                           >
-                            <Users className="w-3 h-3" /> {cls.studentCount} Siswa
+                            <Users className="w-3 h-3" /> {getLiveClassCount(cls)} Siswa
                           </span>
                           <span
                             role="button"
@@ -1465,7 +1482,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
 
       {/* Global Footer */}
       <div className="text-center text-xs text-slate-400 pt-8 border-t border-slate-200">
-        Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by <strong className="text-slate-600">Syntax Trust</strong>. All rights reserved. Version 1.2.0
+        Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by <strong className="text-slate-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved. Version 1.2.0
       </div>
 
       {/* ========================================== */}

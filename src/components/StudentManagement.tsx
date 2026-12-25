@@ -125,7 +125,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
     fase: 'E' as 'E' | 'F',
     documents: { akta: true, kk: true, ijazahSmp: true, pasFoto: true },
     tingkatKelas: 'Kelas 10 (Fase E)',
-    noUrutBukuInduk: '1146',
+    noUrutBukuInduk: String(students.length + 1),
   });
   const photoInputRef = useRef<HTMLInputElement>(null);
 
@@ -592,7 +592,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         {/* Footer */}
         <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
           <p>
-            Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by <strong className="text-sky-600">Syntax Trust</strong>. All rights reserved.
+            Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by <strong className="text-sky-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved.
           </p>
           <span className="font-semibold text-slate-600">Version 1.2.0</span>
         </div>
@@ -924,7 +924,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         {/* Footer */}
         <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
           <p>
-            Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by <strong className="text-sky-600">Syntax Trust</strong>. All rights reserved.
+            Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by <strong className="text-sky-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved.
           </p>
           <span className="font-semibold text-slate-600">Version 1.2.0</span>
         </div>
@@ -956,8 +956,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-5 text-xs">
         {/* Card Header & Action Buttons */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <h2 className="text-sm font-extrabold text-[#008ba3] flex items-center gap-2">
-            <span className="text-base">👥</span> Database Peserta Didik
+          <h2 className="text-sm font-extrabold text-[#008ba3] flex items-center gap-2 flex-wrap">
+            <span className="text-base">👥</span>
+            <span>Database Peserta Didik</span>
+            <span className="px-2.5 py-0.5 bg-cyan-50 border border-cyan-200 text-[#008ba3] rounded-full text-[11px] font-bold">
+              {students.length.toLocaleString('id-ID')} Siswa
+            </span>
           </h2>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -1498,41 +1502,59 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         {/* Pagination at bottom */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-100 text-xs">
           <span className="text-slate-500">
-            Menampilkan {(currentPage - 1) * entriesPerPage + 1} sampai{' '}
-            {Math.min(currentPage * entriesPerPage, filteredStudents.length)} dari {filteredStudents.length} entri
+            Menampilkan {filteredStudents.length === 0 ? 0 : (currentPage - 1) * entriesPerPage + 1} sampai{' '}
+            {Math.min(currentPage * entriesPerPage, filteredStudents.length)} dari{' '}
+            {filteredStudents.length.toLocaleString('id-ID')} entri
           </span>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 flex-wrap justify-center">
             <button
               type="button"
               disabled={currentPage === 1}
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+              className="px-3 py-1 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed font-medium cursor-pointer"
             >
               Sebelumnya
             </button>
-            {Array.from({ length: Math.min(5, totalPages) }).map((_, i) => {
-              const pageNum = i + 1;
-              return (
-                <button
-                  key={pageNum}
-                  type="button"
-                  onClick={() => setCurrentPage(pageNum)}
-                  className={`w-7 h-7 rounded text-xs font-bold transition ${
-                    currentPage === pageNum
-                      ? 'bg-[#008ba3] text-white'
-                      : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {pageNum}
-                </button>
+            {(() => {
+              const pages: (number | string)[] = [];
+              if (totalPages <= 7) {
+                for (let i = 1; i <= totalPages; i++) pages.push(i);
+              } else {
+                pages.push(1);
+                if (currentPage > 3) pages.push('...');
+                const start = Math.max(2, currentPage - 1);
+                const end = Math.min(totalPages - 1, currentPage + 1);
+                for (let i = start; i <= end; i++) pages.push(i);
+                if (currentPage < totalPages - 2) pages.push('...');
+                pages.push(totalPages);
+              }
+              return pages.map((item, idx) =>
+                typeof item === 'string' ? (
+                  <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-400 select-none">
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setCurrentPage(item)}
+                    className={`min-w-[28px] h-7 px-1.5 rounded text-xs font-bold transition cursor-pointer ${
+                      currentPage === item
+                        ? 'bg-[#008ba3] text-white'
+                        : 'border border-slate-300 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                )
               );
-            })}
+            })()}
             <button
               type="button"
               disabled={currentPage === totalPages}
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="px-3 py-1 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed font-medium"
+              className="px-3 py-1 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed font-medium cursor-pointer"
             >
               Selanjutnya
             </button>
@@ -1543,7 +1565,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       {/* Footer */}
       <div className="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
         <p>
-          Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by <strong className="text-sky-600">Syntax Trust</strong>. All rights reserved.
+          Copyright © 2026 <strong className="text-sky-600">Buku Induk Digital</strong>. Powered by <strong className="text-sky-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved.
         </p>
         <span className="font-semibold text-slate-600">Version 1.2.0</span>
       </div>

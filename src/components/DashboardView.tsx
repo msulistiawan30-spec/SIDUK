@@ -117,6 +117,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     },
   ];
 
+  // Live synchronized metrics computed from students & programs
+  const totalStudents = students.length;
+  const totalPrograms = programs.length;
+  const faseECount = students.filter(
+    (s) => s.fase === 'E' || s.currentClass?.toUpperCase().startsWith('X ')
+  ).length;
+  const faseFCount = totalStudents - faseECount;
+  const maleCount = students.filter((s) => s.gender === 'L').length;
+  const femaleCount = students.filter((s) => s.gender === 'P').length;
+  const malePercent = totalStudents > 0 ? Math.round((maleCount / totalStudents) * 100) : 0;
+  const femalePercent = totalStudents > 0 ? Math.round((femaleCount / totalStudents) * 100) : 0;
+  const missingPhotoCount = students.filter((s) => !s.photoUrl || !s.documents?.pasFoto).length;
+  const missingNisnCount = students.filter((s) => !s.nisn || s.nisn.trim().length < 10).length;
+  const readyPrintCount = students.filter(
+    (s) =>
+      Boolean(s.photoUrl && s.documents?.pasFoto) &&
+      Boolean(s.nisn && s.nisn.trim().length >= 10) &&
+      Boolean(s.fatherName && s.fatherName !== '-')
+  ).length;
+  const readyPercent = totalStudents > 0 ? Math.round((readyPrintCount / totalStudents) * 100) : 0;
+
   return (
     <div className="space-y-5 pb-12">
       {/* Top Header Row / Presentation Mode Bar */}
@@ -165,7 +186,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-[#008ba3] rounded-xl p-5 text-white shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[140px]">
           <GraduationCap className="w-24 h-24 text-white/15 absolute -right-3 -bottom-3 pointer-events-none" />
           <div className="relative z-10">
-            <span className="text-4xl font-extrabold tracking-tight">1145</span>
+            <span className="text-4xl font-extrabold tracking-tight">{totalStudents}</span>
             <p className="text-xs font-medium text-sky-100 mt-1">Total Peserta Didik</p>
           </div>
           <button
@@ -182,7 +203,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className="bg-[#10b981] rounded-xl p-5 text-white shadow-xs relative overflow-hidden flex flex-col justify-between min-h-[140px]">
           <Award className="w-24 h-24 text-white/15 absolute -right-3 -bottom-3 pointer-events-none" />
           <div className="relative z-10">
-            <span className="text-4xl font-extrabold tracking-tight">7</span>
+            <span className="text-4xl font-extrabold tracking-tight">{totalPrograms}</span>
             <p className="text-xs font-medium text-emerald-100 mt-1">Program Keahlian</p>
           </div>
           <button
@@ -244,7 +265,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span className="text-[10px] font-bold text-slate-500 uppercase block tracking-wider">
                 TOTAL FASE E
               </span>
-              <div className="text-2xl font-black text-slate-800 mt-0.5">391</div>
+              <div className="text-2xl font-black text-slate-800 mt-0.5">{faseECount}</div>
             </div>
             <Layers className="w-7 h-7 text-purple-400" />
           </div>
@@ -255,7 +276,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span className="text-[10px] font-bold text-slate-500 uppercase block tracking-wider">
                 TOTAL FASE F
               </span>
-              <div className="text-2xl font-black text-slate-800 mt-0.5">754</div>
+              <div className="text-2xl font-black text-slate-800 mt-0.5">{faseFCount}</div>
             </div>
             <Layers className="w-7 h-7 text-pink-400" />
           </div>
@@ -321,7 +342,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <span>Audit Kesiapan Cetak Buku Induk & Kelulusan</span>
             </h3>
             <span className="px-2 py-0.5 bg-[#e11d48] text-white text-[10px] font-bold rounded-sm">
-              0% Siap Cetak
+              {readyPercent}% Siap Cetak
             </span>
           </div>
 
@@ -331,36 +352,36 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           <div className="space-y-1.5">
             <div className="flex justify-between items-center text-xs font-bold text-slate-700">
-              <span>0 dari 1145 Siswa Siap Cetak Lengkap</span>
-              <span>0%</span>
+              <span>{readyPrintCount} dari {totalStudents} Siswa Siap Cetak Lengkap</span>
+              <span>{readyPercent}%</span>
             </div>
             <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-              <div className="bg-[#008ba3] h-2 rounded-full w-0" />
+              <div className="bg-[#008ba3] h-2 rounded-full transition-all" style={{ width: `${readyPercent}%` }} />
             </div>
           </div>
 
           {/* 4 Stats Boxes */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 text-center">
             <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-lg">
-              <div className="text-xl font-black text-emerald-600">0</div>
+              <div className="text-xl font-black text-emerald-600">{readyPrintCount}</div>
               <span className="text-[11px] font-medium text-slate-600 flex items-center justify-center gap-1 mt-0.5">
                 <Check className="w-3 h-3 text-emerald-600" /> Siap Cetak
               </span>
             </div>
             <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-lg">
-              <div className="text-xl font-black text-amber-600">1145</div>
+              <div className="text-xl font-black text-amber-600">{missingPhotoCount}</div>
               <span className="text-[11px] font-medium text-slate-600 flex items-center justify-center gap-1 mt-0.5">
                 <AlertTriangle className="w-3 h-3 text-amber-600" /> Foto Kosong
               </span>
             </div>
             <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-lg">
-              <div className="text-xl font-black text-sky-600">1145</div>
+              <div className="text-xl font-black text-sky-600">{totalStudents}</div>
               <span className="text-[11px] font-medium text-slate-600 flex items-center justify-center gap-1 mt-0.5">
                 <FileText className="w-3 h-3 text-sky-600" /> Nilai Kosong
               </span>
             </div>
             <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-lg">
-              <div className="text-xl font-black text-rose-600">0</div>
+              <div className="text-xl font-black text-rose-600">{missingNisnCount}</div>
               <span className="text-[11px] font-medium text-slate-600 flex items-center justify-center gap-1 mt-0.5">
                 <Shield className="w-3 h-3 text-rose-600" /> NISN Kurang
               </span>
@@ -562,7 +583,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex items-end gap-4 h-72 pt-4">
             {/* Y-axis Labels */}
             <div className="flex flex-col justify-between h-full text-[9px] font-mono text-slate-400 text-right pr-2 select-none">
-              <span>1145</span>
+              <span>{totalStudents}</span>
               <span>1095</span>
               <span>1045</span>
               <span>995</span>
@@ -596,10 +617,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ))}
               </div>
 
-              {/* Bar at 2026 reaching 1145 */}
+              {/* Bar at 2026 reaching totalStudents */}
               <div className="w-16 bg-sky-500 hover:bg-sky-600 transition rounded-t-sm h-full flex items-center justify-center shadow-xs cursor-pointer group relative">
                 <span className="text-[10px] font-bold text-white opacity-0 group-hover:opacity-100 absolute -top-5 transition">
-                  1145
+                  {totalStudents}
                 </span>
               </div>
             </div>
@@ -803,10 +824,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="font-semibold text-slate-700 flex items-center gap-1.5">
                   <span className="text-sky-600 font-bold">♂</span> Laki-laki
                 </span>
-                <span className="text-slate-600 font-medium">840 Peserta Didik (73%)</span>
+                <span className="text-slate-600 font-medium">{maleCount} Peserta Didik ({malePercent}%)</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-[#008ba3] h-2 rounded-full" style={{ width: '73%' }} />
+                <div className="bg-[#008ba3] h-2 rounded-full" style={{ width: `${malePercent}%` }} />
               </div>
             </div>
 
@@ -816,10 +837,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span className="font-semibold text-slate-700 flex items-center gap-1.5">
                   <span className="text-pink-500 font-bold">♀</span> Perempuan
                 </span>
-                <span className="text-slate-600 font-medium">305 Peserta Didik (27%)</span>
+                <span className="text-slate-600 font-medium">{femaleCount} Peserta Didik ({femalePercent}%)</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                <div className="bg-pink-500 h-2 rounded-full" style={{ width: '27%' }} />
+                <div className="bg-pink-500 h-2 rounded-full" style={{ width: `${femalePercent}%` }} />
               </div>
             </div>
           </div>

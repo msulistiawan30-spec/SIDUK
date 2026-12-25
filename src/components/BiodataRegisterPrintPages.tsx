@@ -1,0 +1,519 @@
+import React from 'react';
+import { Student } from '../types';
+import { getOfficialNomorUrut } from '../data/nomorUrutRegisterData';
+
+interface BiodataRegisterPrintPagesProps {
+  student: Student;
+  index: number;
+  includeRaporPage?: boolean;
+  schoolName?: string;
+}
+
+const MONTHS_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+function formatIndoDate(raw?: string): string {
+  if (!raw || !raw.trim() || raw.trim() === '-') return '-';
+  const s = raw.trim();
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch;
+    const monthName = MONTHS_ID[Number(m) - 1];
+    if (monthName) return `${Number(d)} ${monthName} ${y}`;
+  }
+  const dmyMatch = s.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (dmyMatch) {
+    const [, d, m, y] = dmyMatch;
+    const monthName = MONTHS_ID[Number(m) - 1];
+    if (monthName) return `${Number(d)} ${monthName} ${y}`;
+  }
+  return s;
+}
+
+function val(v?: string | number | null, fallback = '-'): string {
+  if (v === undefined || v === null) return fallback;
+  const str = String(v).trim();
+  return str === '' ? fallback : str;
+}
+
+const RegisterRow: React.FC<{
+  no?: string;
+  label: string;
+  value?: string;
+  boldValue?: boolean;
+  showColon?: boolean;
+  noLine?: boolean;
+}> = ({ no, label, value = '-', boldValue = false, showColon = true, noLine = false }) => (
+  <div className="flex items-baseline text-[10.5px] leading-[15.5px] text-black">
+    <span className="w-6 shrink-0">{no || ''}</span>
+    <span className="w-[158px] shrink-0">{label}</span>
+    <span className="w-3 shrink-0 text-center">{showColon ? ':' : ''}</span>
+    <span
+      className={`flex-1 min-h-[15px] ${
+        noLine ? '' : 'border-b border-slate-300'
+      } ${boldValue ? 'font-bold' : 'font-normal'}`}
+    >
+      {value}
+    </span>
+  </div>
+);
+
+const AddressSubBlock: React.FC<{
+  no?: string;
+  label?: string;
+  street?: string;
+  rtRw?: string;
+  village?: string;
+  subdistrict?: string;
+  city?: string;
+  province?: string;
+  postalCode?: string;
+}> = ({
+  no,
+  label = 'Alamat',
+  street,
+  rtRw,
+  village,
+  subdistrict,
+  city,
+  province,
+  postalCode,
+}) => {
+  const addressRows = [
+    { k: 'Jalan', v: val(street) },
+    { k: 'RT/RW', v: val(rtRw) },
+    { k: 'Desa', v: val(village) },
+    { k: 'Kecamatan', v: val(subdistrict) },
+    { k: 'Kabupaten', v: val(city) },
+    { k: 'Provinsi', v: val(province) },
+    { k: 'Kode Pos', v: val(postalCode) },
+  ];
+
+  return (
+    <div className="flex items-start text-[10.5px] leading-[15.5px] text-black">
+      <span className="w-6 shrink-0">{no || ''}</span>
+      <span className="w-[158px] shrink-0">{label}</span>
+      <span className="w-3 shrink-0 text-center">:</span>
+      <div className="flex-1">
+        {addressRows.map((item) => (
+          <div key={item.k} className="flex items-baseline">
+            <span className="w-[74px] shrink-0">{item.k}</span>
+            <span className="w-3 shrink-0 text-center">:</span>
+            <span className="flex-1 min-h-[15px] border-b border-slate-300">{item.v}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps> = ({
+  student,
+  index,
+  includeRaporPage = false,
+  schoolName = 'SMKN DANDER',
+}) => {
+  const ext = student as Student & Record<string, any>;
+  const noUrut = getOfficialNomorUrut(student, index + 1);
+  const defaultNickname =
+    ext.nickname ||
+    (student.fullName ? student.fullName.trim().split(/\s+/).slice(-1)[0] : '-');
+
+  const citizenshipLabel =
+    !student.citizenship || student.citizenship.toLowerCase() === 'indonesia'
+      ? 'WNI'
+      : student.citizenship;
+
+  const fatherOccupation = val(ext.fatherJob || student.parentJob);
+  const villageFormatted = ext.village
+    ? ext.village.toLowerCase().startsWith('desa')
+      ? ext.village
+      : `Desa/Kel. ${ext.village}`
+    : '-';
+
+  return (
+    <>
+      {/* =====================================================================
+          HALAMAN 1: IV. LEMBAR BUKU INDUK REGISTER (BAGIAN A s/d D AYAH KANDUNG)
+          ===================================================================== */}
+      <div className="page-sheet bg-white text-black border border-slate-300 px-10 py-8 shadow-xl font-sans print:border-none print:shadow-none">
+        {/* Top Title + No. Urut Box */}
+        <div className="relative flex items-start justify-center mb-2">
+          <h2 className="text-[12.5px] font-bold tracking-wide uppercase text-black text-center pt-1">
+            IV. LEMBAR BUKU INDUK REGISTER
+          </h2>
+          <div className="absolute right-0 top-0 w-[86px] border border-black text-center bg-white">
+            <div className="border-b border-black py-0.5 text-[9px] font-bold leading-tight">
+              No. Urut
+            </div>
+            <div className="py-1 text-[15px] font-extrabold leading-tight tracking-wide">
+              {noUrut}
+            </div>
+          </div>
+        </div>
+
+        {/* Centered NIS / NISN Row */}
+        <div className="text-center text-[10.5px] text-black mt-7 mb-2">
+          <span>NIS : {val(student.nipd)}</span>
+          <span className="inline-block w-8" />
+          <span>NISN : {val(student.nisn)}</span>
+        </div>
+
+        {/* A. KETERANGAN PESERTA DIDIK + Pas Foto 3x4 Box */}
+        <div className="mb-2.5">
+          <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+            A. KETERANGAN PESERTA DIDIK
+          </h3>
+
+          <div className="relative">
+            {/* Pas Foto 3 x 4 Box (Top Right inside Section A) */}
+            <div className="absolute right-0 top-0.5 w-[90px] h-[112px] border border-black bg-white flex items-center justify-center overflow-hidden text-center">
+              {student.photoUrl ? (
+                <img
+                  src={student.photoUrl}
+                  alt={student.fullName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-[9.5px] leading-tight text-black">
+                  <div>pas foto</div>
+                  <div>3 x 4</div>
+                </div>
+              )}
+            </div>
+
+            <div className="pr-[104px]">
+              <RegisterRow no="1" label="a. Nama Lengkap" value={val(student.fullName)} boldValue />
+              <RegisterRow label="b. Nama Panggilan" value={defaultNickname} />
+              <RegisterRow
+                no="2"
+                label="Jenis Kelamin"
+                value={student.gender === 'P' ? 'Perempuan' : 'Laki laki'}
+              />
+              <RegisterRow no="3" label="a. Tempat Lahir" value={val(student.birthPlace)} />
+              <RegisterRow label="b. Tanggal Lahir" value={formatIndoDate(student.birthDate)} />
+              <RegisterRow no="4" label="Agama" value={val(student.religion, 'Islam')} />
+              <RegisterRow no="5" label="Kewarganegaraan" value={citizenshipLabel} />
+              <RegisterRow no="6" label="Anak ke" value={val(ext.childNumber)} />
+            </div>
+
+            <div>
+              <RegisterRow no="7" label="Jumlah Saudara Kandung" value={val(ext.siblingCount)} />
+              <RegisterRow no="8" label="Jumlah Saudara Tiri" value={val(ext.stepSiblingCount)} />
+              <RegisterRow no="9" label="Jumlah Saudara Angkat" value={val(ext.adoptedSiblingCount)} />
+              <RegisterRow
+                no="10"
+                label="Anak Yatim/Yatim Piatu"
+                value={val(ext.childStatus, 'Anak Kandung')}
+              />
+              <RegisterRow no="11" label="Bahasa sehari-hari" value={val(ext.dailyLanguage)} />
+            </div>
+          </div>
+        </div>
+
+        {/* B. KETERANGAN TEMPAT TINGGAL */}
+        <div className="mb-2.5">
+          <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+            B. KETERANGAN TEMPAT TINGGAL
+          </h3>
+          <AddressSubBlock
+            no="12"
+            label="Alamat"
+            street={ext.streetAddress || student.address}
+            rtRw={ext.rtRw}
+            village={villageFormatted}
+            subdistrict={ext.subdistrict ? `Kec. ${ext.subdistrict.replace(/^Kec\.?\s*/i, '')}` : '-'}
+            city={ext.city}
+            province={ext.province}
+            postalCode={ext.postalCode}
+          />
+          <RegisterRow label="Nomor Telepon/HP" value={val(student.phone)} />
+          <RegisterRow no="13" label="Tinggal bersama" value={val(student.livingWith, 'Bersama orang tua')} />
+          <RegisterRow no="14" label="Jarak ke sekolah" value={val(ext.distanceToSchool)} />
+        </div>
+
+        {/* C. KETERANGAN KESEHATAN */}
+        <div className="mb-2.5">
+          <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+            C. KETERANGAN KESEHATAN
+          </h3>
+          <RegisterRow no="15" label="Golongan Darah" value={val(ext.bloodType)} />
+          <RegisterRow no="16" label="Penyakit yang pernah diderita" value={val(ext.diseaseHistory)} />
+          <RegisterRow no="17" label="Kelainan jasmani" value={val(ext.physicalCondition)} />
+          <RegisterRow
+            no="18"
+            label="a. Tinggi Badan"
+            value={ext.height ? `${ext.height} cm.` : '-'}
+          />
+          <RegisterRow
+            label="b. Berat Badan"
+            value={ext.weight ? `${ext.weight} kg.` : '-'}
+          />
+        </div>
+
+        {/* D. KETERANGAN PENDIDIKAN */}
+        <div className="mb-2.5">
+          <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+            D. KETERANGAN PENDIDIKAN
+          </h3>
+          <RegisterRow no="19" label="Pendidikan sebelumnya" value="" noLine />
+          <RegisterRow label="a. Sekolah Asal" value={val(student.prevSchool)} />
+          <RegisterRow
+            label="b. Tanggal dan Nomor Ijazah"
+            value={`${val(ext.ijazahSmpDate)}      dan ${val(ext.ijazahSmpNumber)}`}
+          />
+          <RegisterRow label="c. Lama Belajar" value={val(ext.prevStudyDuration, '3 tahun')} />
+          <RegisterRow no="20" label="Pindahan" value="" noLine />
+          <RegisterRow label="a. Dari Sekolah" value={val(ext.transferFromSchool)} />
+          <RegisterRow label="b. Alasan" value={val(ext.transferReason)} />
+          <RegisterRow no="21" label="Diterima di sekolah ini" value="" noLine />
+          <RegisterRow
+            label="a. Di kelas"
+            value={val(student.admissionClass || student.currentClass)}
+          />
+          <RegisterRow label="b. Kelompok" value={val(ext.programGroup)} />
+          <RegisterRow label="c. Jurusan" value={val(student.programKeahlian)} boldValue />
+          <RegisterRow label="d. Tanggal" value={formatIndoDate(student.admissionDate)} />
+        </div>
+
+        {/* D. KETERANGAN ORANG TUA KANDUNG */}
+        <div>
+          <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+            D. KETERANGAN ORANG TUA KANDUNG
+          </h3>
+          <RegisterRow no="22" label="Ayah Kandung" value="" noLine />
+          <RegisterRow label="a. Nama" value={val(student.fatherName)} />
+          <RegisterRow label="b. Agama" value={val(ext.fatherReligion, 'Islam')} />
+          <RegisterRow label="c. Kewarganegaraan" value={val(ext.fatherCitizenship, 'WNI')} />
+          <RegisterRow label="d. Pendidikan Terakhir" value={val(ext.fatherEducation)} />
+          <RegisterRow label="e. Pekerjaan" value={fatherOccupation} />
+          <RegisterRow label="f. Penghasilan per bulan" value={val(ext.fatherIncome)} />
+          <AddressSubBlock
+            label="g. Alamat"
+            street={ext.fatherAddress || student.parentAddress}
+            rtRw={ext.fatherRtRw || ext.rtRw}
+            village={ext.fatherVillage || ext.village}
+            subdistrict={
+              ext.fatherSubdistrict || ext.subdistrict
+                ? `Kec. ${String(ext.fatherSubdistrict || ext.subdistrict).replace(/^Kec\.?\s*/i, '')}`
+                : '-'
+            }
+            city={ext.fatherCity || ext.city}
+            province={ext.fatherProvince || ext.province}
+            postalCode={ext.fatherPostalCode || ext.postalCode}
+          />
+        </div>
+      </div>
+
+      {/* =====================================================================
+          HALAMAN 2: LANJUTAN AYAH (h, i), IBU (23), WALI (F), PERKEMBANGAN (G), SELESAI (H)
+          ===================================================================== */}
+      <div className="page-sheet bg-white text-black border border-slate-300 px-10 py-8 shadow-xl font-sans print:border-none print:shadow-none">
+        {/* Continuation of 22 Ayah Kandung & 23 Ibu Kandung */}
+        <div className="mb-3">
+          <RegisterRow label="h. Nomor Telepon/HP" value={val(ext.fatherPhone || student.parentPhone)} />
+          <RegisterRow label="i. Keadaan" value={val(ext.fatherStatus)} />
+
+          <RegisterRow no="23" label="Ibu Kandung" value="" noLine />
+          <RegisterRow label="a. Nama" value={val(student.motherName)} />
+          <RegisterRow label="b. Agama" value={val(ext.motherReligion, 'Islam')} />
+          <RegisterRow label="c. Kewarganegaraan" value={val(ext.motherCitizenship, 'WNI')} />
+          <RegisterRow label="d. Pendidikan Terakhir" value={val(ext.motherEducation)} />
+          <RegisterRow label="e. Pekerjaan" value={val(ext.motherJob)} />
+          <RegisterRow label="f. Penghasilan per bulan" value={val(ext.motherIncome)} />
+          <AddressSubBlock
+            label="g. Alamat"
+            street={ext.motherAddress || student.parentAddress}
+            rtRw={ext.motherRtRw || ext.rtRw}
+            village={ext.motherVillage || villageFormatted}
+            subdistrict={
+              ext.motherSubdistrict || ext.subdistrict
+                ? `Kec. ${String(ext.motherSubdistrict || ext.subdistrict).replace(/^Kec\.?\s*/i, '')}`
+                : '-'
+            }
+            city={ext.motherCity || ext.city}
+            province={ext.motherProvince || ext.province}
+            postalCode={ext.motherPostalCode || ext.postalCode}
+          />
+          <RegisterRow label="h. Nomor Telepon/HP" value={val(ext.motherPhone)} />
+          <RegisterRow label="i. Keadaan" value={val(ext.motherStatus)} />
+        </div>
+
+        {/* F. KETERANGAN TENTANG WALI */}
+        <div className="mb-3">
+          <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+            F. KETERANGAN TENTANG WALI
+          </h3>
+          <RegisterRow no="24" label="Wali" value="" noLine />
+          <RegisterRow label="a. Nama" value={val(ext.guardianName)} />
+          <RegisterRow label="b. Agama" value={val(ext.guardianReligion)} />
+          <RegisterRow label="c. Kewarganegaraan" value={val(ext.guardianCitizenship)} />
+          <RegisterRow label="d. Pendidikan Terakhir" value={val(ext.guardianEducation)} />
+          <RegisterRow label="e. Pekerjaan" value={val(ext.guardianJob)} />
+          <RegisterRow label="f. Penghasilan per bulan" value={val(ext.guardianIncome)} />
+          <AddressSubBlock
+            label="g. Alamat"
+            street={ext.guardianAddress}
+            rtRw={ext.guardianRtRw}
+            village={ext.guardianVillage}
+            subdistrict={ext.guardianSubdistrict}
+            city={ext.guardianCity}
+            province={ext.guardianProvince}
+            postalCode={ext.guardianPostalCode}
+          />
+          <RegisterRow label="h. Nomor Telepon/HP" value={val(ext.guardianPhone)} />
+        </div>
+
+        {/* G. KETERANGAN PERKEMBANGAN PESERTA DIDIK + Pas Foto 3x4 Box */}
+        <div className="mb-3">
+          <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+            G. KETERANGAN PERKEMBANGAN PESERTA DIDIK
+          </h3>
+
+          <div className="relative">
+            {/* Pas Foto 3x4 (Akhir Pendidikan / Tamat) */}
+            <div className="absolute right-0 top-0.5 w-[90px] h-[112px] border border-black bg-white flex items-center justify-center overflow-hidden text-center">
+              {student.photoUrlTamat ? (
+                <img
+                  src={student.photoUrlTamat}
+                  alt={student.fullName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-[9.5px] leading-tight text-black">
+                  <div>pas foto</div>
+                  <div>3 x 4</div>
+                </div>
+              )}
+            </div>
+
+            <div className="pr-[104px]">
+              <RegisterRow no="25" label="Menerima Beasiswa" value="" noLine />
+              {[1, 2, 3].map((rowIdx) => (
+                <div key={rowIdx} className="flex items-baseline text-[10.5px] leading-[15.5px] text-black">
+                  <span className="w-6 shrink-0" />
+                  <span className="w-[158px] shrink-0" />
+                  <span className="w-3 shrink-0 text-center">:</span>
+                  <span className="flex-1 min-h-[15px] border-b border-slate-300 flex items-baseline gap-6">
+                    <span>Tahun {val(ext[`scholarship${rowIdx}Year`])}</span>
+                    <span>/TK {val(ext[`scholarship${rowIdx}Level`])}</span>
+                    <span>dari {val(ext[`scholarship${rowIdx}Source`])}</span>
+                  </span>
+                </div>
+              ))}
+
+              <RegisterRow no="26" label="Meninggalkan Sekolah" value="" noLine />
+              <RegisterRow label="a. Tanggal" value={val(ext.leaveDate)} />
+              <RegisterRow
+                label="b. Alasan"
+                value={val(
+                  ext.leaveReason ||
+                    (student.status === 'Mutasi Keluar'
+                      ? student.catatanKhusus || 'Mutasi Keluar'
+                      : '-')
+                )}
+              />
+
+              <RegisterRow no="27" label="Akhir Pendidikan" value="" noLine />
+              <RegisterRow label="a. Tanggal" value={val(ext.graduationDate)} />
+              <RegisterRow label="b. Nomor Ijazah" value={val(ext.certificateNumber)} />
+            </div>
+          </div>
+        </div>
+
+        {/* H. KETERANGAN SETELAH SELESAI PENDIDIKAN */}
+        <div>
+          <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+            H. KETERANGAN SETELAH SELESAI PENDIDIKAN
+          </h3>
+          <RegisterRow no="28" label="Melanjutkan ke" value={val(ext.continueTo)} />
+          <RegisterRow no="29" label="Bekerja" value="" noLine />
+          <RegisterRow label="a. Tanggal Mulai bekerja" value={val(ext.workStartDate)} />
+          <RegisterRow label="b. Nama Perusahaan" value={val(ext.companyName)} />
+          <RegisterRow label="c. Penghasilan" value={val(ext.workIncome)} />
+        </div>
+      </div>
+
+      {/* =====================================================================
+          HALAMAN 3 (OPSIONAL): RAPOR NILAI SAAT PILIH "BUKU INDUK LENGKAP (+ RAPOR)"
+          ===================================================================== */}
+      {includeRaporPage && (
+        <div className="page-sheet bg-white text-black border border-slate-300 px-10 py-8 shadow-xl font-sans flex flex-col justify-between print:border-none print:shadow-none">
+          <div>
+            <div className="text-center border-b-2 border-black pb-2 mb-4">
+              <h2 className="text-xs font-bold uppercase">
+                REKAPITULASI NILAI HASIL BELAJAR (LAMPIRAN BUKU INDUK)
+              </h2>
+              <p className="text-[11px] font-bold uppercase">{schoolName}</p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 text-[10.5px] mb-4 border border-slate-300 p-2.5">
+              <div>
+                <div>Nama Lengkap : <strong>{student.fullName}</strong></div>
+                <div>NIS / NISN : {student.nipd} / {student.nisn}</div>
+              </div>
+              <div>
+                <div>Kelas : <strong>{student.currentClass}</strong></div>
+                <div>Jurusan : {student.programKeahlian}</div>
+              </div>
+            </div>
+
+            <table className="w-full border-collapse border border-black text-[10px]">
+              <thead>
+                <tr className="bg-slate-100 font-bold text-center">
+                  <th className="border border-black p-1.5 w-8">NO</th>
+                  <th className="border border-black p-1.5 text-left">MATA PELAJARAN</th>
+                  <th className="border border-black p-1.5 w-14">SMT 1</th>
+                  <th className="border border-black p-1.5 w-14">SMT 2</th>
+                  <th className="border border-black p-1.5 w-14">SMT 3</th>
+                  <th className="border border-black p-1.5 w-14">SMT 4</th>
+                  <th className="border border-black p-1.5 w-14">SMT 5</th>
+                  <th className="border border-black p-1.5 w-14">SMT 6</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  'Pendidikan Agama dan Budi Pekerti',
+                  'Pendidikan Pancasila',
+                  'Bahasa Indonesia',
+                  'Matematika',
+                  'Sejarah Indonesia',
+                  'Bahasa Inggris',
+                  `Konsentrasi Keahlian (${student.programKeahlian})`,
+                  'Muatan Lokal (Bahasa Jawa)',
+                ].map((mapel, mIdx) => (
+                  <tr key={mapel}>
+                    <td className="border border-black p-1.5 text-center">{mIdx + 1}</td>
+                    <td className="border border-black p-1.5">{mapel}</td>
+                    <td className="border border-black p-1.5 text-center">-</td>
+                    <td className="border border-black p-1.5 text-center">-</td>
+                    <td className="border border-black p-1.5 text-center">-</td>
+                    <td className="border border-black p-1.5 text-center">-</td>
+                    <td className="border border-black p-1.5 text-center">-</td>
+                    <td className="border border-black p-1.5 text-center">-</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="text-[10px] text-right pt-6">
+            <span>No. Urut Buku Induk: <strong>{noUrut}</strong></span>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

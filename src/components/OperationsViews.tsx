@@ -97,7 +97,9 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                   <p className="text-xs text-slate-500">{cls.programKeahlian}</p>
                 </div>
                 <div className="text-right">
-                  <span className="text-xl font-black text-sky-700">{cls.studentCount}</span>
+                  <span className="text-xl font-black text-sky-700">
+                    {students.filter((s) => s.currentClass?.toLowerCase().trim() === cls.name.toLowerCase().trim()).length}
+                  </span>
                   <span className="text-[10px] text-slate-400 block">Siswa</span>
                 </div>
               </div>
@@ -145,7 +147,7 @@ export const OperationsViews: React.FC<OperationsViewsProps> = ({
                   <h3 className="text-base font-black text-slate-900 mt-1.5">{prog.name}</h3>
                 </div>
                 <div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-700 font-black text-sm">
-                  {prog.totalStudents} Siswa
+                  {students.filter((s) => s.programKeahlian?.toLowerCase().trim() === prog.name.toLowerCase().trim()).length} Siswa
                 </div>
               </div>
 

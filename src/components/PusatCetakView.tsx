@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Student, SchoolSettings, SchoolClass, ProgramKeahlian } from '../types';
+import { BiodataRegisterPrintPages } from './BiodataRegisterPrintPages';
+import { getOfficialNomorUrut } from '../data/nomorUrutRegisterData';
 import {
   Printer,
   FileText,
@@ -100,14 +102,30 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
   // Status notification
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
-  // Filter students for batch print
+  const missingPhotoCount = students.filter((s) => !s.photoUrl || !s.documents?.pasFoto).length;
+  const incompleteCount = students.filter(
+    (s) => !s.photoUrl || !s.documents?.pasFoto || !s.nisn || s.nisn.trim().length < 10
+  ).length;
+  const getLiveClassCount = (className: string) =>
+    students.filter((s) => s.currentClass?.toLowerCase().trim() === className.toLowerCase().trim()).length;
+
+  // Filter students for batch print, sorted by Daftar Urut Peserta Didik
   const getBatchStudents = () => {
+    const sortByRegister = (list: Student[]) =>
+      [...list].sort((a, b) => getOfficialNomorUrut(a) - getOfficialNomorUrut(b));
+
     if (bulkFilterBy === 'rombel') {
-      if (!selectedBulkClass) return students.slice(0, 10);
-      return students.filter((s) => s.currentClass === selectedBulkClass);
+      if (!selectedBulkClass) return sortByRegister(students).slice(0, 10);
+      const targetClass = selectedBulkClass.toLowerCase().trim();
+      return sortByRegister(
+        students.filter((s) => s.currentClass?.toLowerCase().trim() === targetClass)
+      );
     } else {
-      if (!selectedBulkProgram) return students.slice(0, 10);
-      return students.filter((s) => s.programKeahlian === selectedBulkProgram);
+      if (!selectedBulkProgram) return sortByRegister(students).slice(0, 10);
+      const targetProgram = selectedBulkProgram.toLowerCase().trim();
+      return sortByRegister(
+        students.filter((s) => s.programKeahlian?.toLowerCase().trim() === targetProgram)
+      );
     }
   };
 
@@ -183,7 +201,7 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
           <span>
-            <strong>Peringatan Audit Kesiapan Cetak:</strong> Terdapat <strong>1144 siswa</strong> yang belum lengkap (1144 foto kosong, 1144 nilai kosong) sebelum pencetakan massal.
+            <strong>Peringatan Audit Kesiapan Cetak:</strong> Terdapat <strong>{incompleteCount} siswa</strong> yang belum lengkap ({missingPhotoCount} foto kosong, {students.length} nilai kosong) sebelum pencetakan massal.
           </span>
         </div>
         <button
@@ -392,7 +410,7 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                       {classes.length > 0 ? (
                         classes.map((c) => (
                           <option key={c.id} value={c.name}>
-                            {c.name} ({c.studentCount} Siswa)
+                            {c.name} ({getLiveClassCount(c.name)} Siswa)
                           </option>
                         ))
                       ) : (
@@ -461,7 +479,7 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                     <option value="">-- Pilih Rombel Kelas --</option>
                     {classes.map((c) => (
                       <option key={c.id} value={c.name}>
-                        {c.name} ({c.studentCount} Siswa)
+                        {c.name} ({getLiveClassCount(c.name)} Siswa)
                       </option>
                     ))}
                   </select>
@@ -663,13 +681,14 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
             <option value="">-- Pilih Kelas --</option>
             {classes.map((c) => (
               <option key={c.id} value={c.name}>
-                {c.name} ({c.studentCount} Siswa)
+                {c.name} ({getLiveClassCount(c.name)} Siswa)
               </option>
             ))}
           </select>
 
           <button
             onClick={() => {
+              setBulkFilterBy('rombel');
               setSelectedBulkClass(selectedMassPrintClass);
               setActiveDoc('batch-a4');
             }}
@@ -713,7 +732,7 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                 <option value="">-- Pilih Kelas --</option>
                 {classes.map((c) => (
                   <option key={c.id} value={c.name}>
-                    {c.name} ({c.studentCount} Siswa)
+                    {c.name} ({getLiveClassCount(c.name)} Siswa)
                   </option>
                 ))}
               </select>
@@ -765,7 +784,7 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                 <option value="">-- Pilih Kelas --</option>
                 {classes.map((c) => (
                   <option key={c.id} value={c.name}>
-                    {c.name} ({c.studentCount} Siswa)
+                    {c.name} ({getLiveClassCount(c.name)} Siswa)
                   </option>
                 ))}
               </select>
@@ -823,7 +842,11 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                     ? `Leger Nilai (Horizontal) - ${selectedLegerClass || 'Semua Kelas'} (${selectedLegerSemester})`
                     : activeDoc === 'massal-nilai'
                     ? `Cetak Massal Nilai Hasil Belajar - ${selectedNilaiClass || 'Semua Kelas'} (${selectedNilaiSemester})`
-                    : `Cetak Massal Buku Induk A4 - ${selectedBulkClass || 'Semua Siswa'}`}
+                    : `${bulkDocType} - ${
+                        bulkFilterBy === 'rombel'
+                          ? selectedBulkClass || 'Sampel 10 Siswa'
+                          : selectedBulkProgram || 'Sampel 10 Siswa'
+                      } (${getBatchStudents().length} Siswa)`}
                 </h3>
               </div>
             </div>
@@ -1278,92 +1301,17 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
             </div>
           )}
 
-          {/* DOKUMEN 5: CETAK MASSAL A4 DOKUMEN BUKU INDUK */}
+          {/* DOKUMEN 5: CETAK MASSAL A4 DOKUMEN BUKU INDUK (FORMAT RESMI 2 HALAMAN / LENGKAP) */}
           {activeDoc === 'batch-a4' && (
             <div id="print-area" className="w-full flex flex-col items-center gap-8 pb-12 print:pb-0 print:gap-0">
               {getBatchStudents().map((student, idx) => (
-                <div
+                <BiodataRegisterPrintPages
                   key={student.id}
-                  className="page-sheet bg-white text-slate-900 border border-slate-400 p-8 shadow-xl text-xs flex flex-col justify-between print:border-none print:shadow-none"
-                >
-                  <div>
-                    {/* Kop */}
-                    <div className="text-center border-b-2 border-slate-900 pb-2 mb-4">
-                      <h2 className="text-sm font-black uppercase text-slate-950">
-                        LEMBAR BUKU INDUK PESERTA DIDIK
-                      </h2>
-                      <p className="text-[11px] font-bold uppercase text-slate-800">{schoolSettings.name}</p>
-                      <p className="text-[10px] text-slate-500">
-                        {bulkDocType} • Halaman Lembar Ke-{idx + 1}
-                      </p>
-                    </div>
-
-                    {/* Data Siswa */}
-                    <div className="space-y-2 text-[11px]">
-                      <div className="flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-200">
-                        <div>
-                          <div className="text-xs font-bold text-slate-900">{student.fullName}</div>
-                          <div className="font-mono text-slate-500">
-                            NIPD: {student.nipd} | NISN: {student.nisn}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <span className="font-bold text-sky-700">{student.currentClass}</span>
-                          <div className="text-[10px] text-slate-400">{student.programKeahlian}</div>
-                        </div>
-                      </div>
-
-                      <table className="w-full text-left border-collapse border border-slate-300 mt-2">
-                        <tbody>
-                          <tr className="border-b border-slate-200">
-                            <td className="p-1.5 w-40 font-semibold text-slate-600">Tempat, Tanggal Lahir</td>
-                            <td className="p-1.5 font-bold">: {student.birthPlace}, {student.birthDate}</td>
-                          </tr>
-                          <tr className="border-b border-slate-200">
-                            <td className="p-1.5 font-semibold text-slate-600">Jenis Kelamin / Agama</td>
-                            <td className="p-1.5">: {student.gender === 'L' ? 'Laki-laki' : 'Perempuan'} / {student.religion}</td>
-                          </tr>
-                          <tr className="border-b border-slate-200">
-                            <td className="p-1.5 font-semibold text-slate-600">Alamat Tempat Tinggal</td>
-                            <td className="p-1.5">: {student.address}</td>
-                          </tr>
-                          <tr className="border-b border-slate-200">
-                            <td className="p-1.5 font-semibold text-slate-600">Nama Orang Tua (Ayah / Ibu)</td>
-                            <td className="p-1.5">: {student.fatherName} / {student.motherName}</td>
-                          </tr>
-                          <tr className="border-b border-slate-200">
-                            <td className="p-1.5 font-semibold text-slate-600">Pekerjaan Orang Tua</td>
-                            <td className="p-1.5">: {student.parentJob}</td>
-                          </tr>
-                          <tr className="border-b border-slate-200">
-                            <td className="p-1.5 font-semibold text-slate-600">Sekolah Asal</td>
-                            <td className="p-1.5">: {student.prevSchool}</td>
-                          </tr>
-                          <tr>
-                            <td className="p-1.5 font-semibold text-slate-600">Tanggal Diterima</td>
-                            <td className="p-1.5">: {student.admissionDate} (Kelas: {student.admissionClass})</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  {/* Footer TTD */}
-                  <div className="mt-8 flex justify-between text-center text-[10px]">
-                    <div>
-                      <p>Mengetahui,</p>
-                      <p className="font-semibold mb-12">Kepala Tata Usaha</p>
-                      <p className="font-bold underline uppercase">{schoolSettings.administrationHead}</p>
-                      <p className="font-mono text-slate-500">NIP. {schoolSettings.administrationNip}</p>
-                    </div>
-                    <div>
-                      <p>{schoolSettings.district}, 25 Oktober 2026</p>
-                      <p className="font-semibold mb-12">Kepala Sekolah,</p>
-                      <p className="font-bold underline uppercase">{schoolSettings.principalName}</p>
-                      <p className="font-mono text-slate-500">NIP. {schoolSettings.principalNip}</p>
-                    </div>
-                  </div>
-                </div>
+                  student={student}
+                  index={idx}
+                  includeRaporPage={bulkDocType === 'Buku Induk Lengkap (+ Rapor)'}
+                  schoolName={schoolSettings.name}
+                />
               ))}
             </div>
           )}

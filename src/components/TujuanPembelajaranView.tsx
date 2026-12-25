@@ -600,7 +600,7 @@ export const TujuanPembelajaranView: React.FC<TujuanPembelajaranViewProps> = () 
       {/* Global Footer */}
       <div className="text-center text-xs text-slate-400 pt-8 border-t border-slate-200">
         Copyright © 2026 <strong className="text-sky-700">Buku Induk Digital</strong>. Powered by{' '}
-        <strong className="text-slate-600">Syntax Trust</strong>. All rights reserved. Version 1.2.0
+        <strong className="text-slate-600">M. EKO HARIS SULISTIAWAN.,S.Sos</strong>. All rights reserved. Version 1.2.0
       </div>
 
       {/* ======================================================== */}
