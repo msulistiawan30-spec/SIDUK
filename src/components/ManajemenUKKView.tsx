@@ -513,7 +513,7 @@ export const ManajemenUKKView: React.FC<ManajemenUKKViewProps> = ({
               <p className="font-semibold mt-0.5">Kepala Sekolah,</p>
               <div className="h-16" />
               <p className="font-bold underline">
-                DR. MOLYONO, M.MPD
+                {schoolSettings?.principalName || 'Dr. Molyono,.M.Pd'}
               </p>
               <p className="font-mono text-[10px] mt-0.5">
                 NIP. {schoolSettings?.principalNip || '19680512 199303 1 005'}

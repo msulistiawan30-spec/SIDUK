@@ -877,7 +877,7 @@ export const KelulusanMassalView: React.FC<KelulusanMassalViewProps> = ({
                 </ul>
               </div>
               <p className="text-[11px] text-slate-500">
-                Hubungi tim sales resmi Syntax Trust melalui WhatsApp atau email resmi untuk aktivasi kode lisensi permanen.
+                Hubungi M. Eko Haris Sulistiawan, S.Sos melalui WhatsApp atau email resmi untuk aktivasi kode lisensi permanen.
               </p>
             </div>
 
@@ -893,7 +893,7 @@ export const KelulusanMassalView: React.FC<KelulusanMassalViewProps> = ({
                   setIsLicenseModalOpen(false);
                   setNotification({
                     type: 'success',
-                    message: 'Permintaan konsultasi telah dikirimkan ke tim representatif Syntax Trust.',
+                    message: 'Permintaan konsultasi telah dikirimkan ke M. Eko Haris Sulistiawan, S.Sos.',
                   });
                   setTimeout(() => setNotification(null), 4000);
                 }}

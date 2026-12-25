@@ -22,6 +22,13 @@ import {
   Sliders,
   Sparkles,
 } from 'lucide-react';
+import {
+  StoredAuthUser,
+  RBAC_USERS_STORAGE_KEY,
+  DEFAULT_RESET_CREDENTIAL,
+  loadStoredAuthUsers,
+  createPasswordCredential,
+} from '../utils/auth';
 
 export interface RoleDef {
   key: string;
@@ -50,15 +57,7 @@ export interface ModuleCategoryDef {
   permissions: PermissionDef[];
 }
 
-export interface UserAccount {
-  id: number;
-  name: string;
-  nip: string;
-  jabatan: string;
-  username: string;
-  roleKey: string;
-  status: 'Aktif' | 'Nonaktif';
-}
+export type UserAccount = StoredAuthUser;
 
 const DEFAULT_ROLES: RoleDef[] = [
   {
@@ -694,54 +693,23 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
   const [permFormCode, setPermFormCode] = useState('');
   const [permFormDesc, setPermFormDesc] = useState('');
 
-  // User Accounts
-  const [userList, setUserList] = useState<UserAccount[]>([
-    {
-      id: 1,
-      name: 'Administrator Sistem',
-      nip: '-',
-      jabatan: 'Kepala Tata Usaha',
-      username: 'admin',
-      roleKey: 'admin',
-      status: 'Aktif',
-    },
-    {
-      id: 2,
-      name: 'M. Eko Haris Sulistiawan,.S.Sos',
-      nip: '19790514 200801 1 012',
-      jabatan: 'Kepala Urusan Tata Usaha',
-      username: 'haris.tu',
-      roleKey: 'operator',
-      status: 'Aktif',
-    },
-    {
-      id: 3,
-      name: 'Dr. Molyono,.M.Pd',
-      nip: '19680312 199412 1 002',
-      jabatan: 'Kepala Sekolah',
-      username: 'molyono.ks',
-      roleKey: 'kepala_sekolah',
-      status: 'Aktif',
-    },
-    {
-      id: 4,
-      name: 'Siti Rohmah, S.Pd',
-      nip: '19840215 201001 2 021',
-      jabatan: 'Wali Kelas X TKJ 1',
-      username: 'siti.walikelas',
-      roleKey: 'wali_kelas',
-      status: 'Aktif',
-    },
-    {
-      id: 5,
-      name: 'Budi Santoso, S.Kom',
-      nip: '19900418 201502 1 005',
-      jabatan: 'Guru Pemrograman Kejuruan & Pembimbing PKL',
-      username: 'budi.kejuruan',
-      roleKey: 'guru_kejuruan',
-      status: 'Aktif',
-    },
-  ]);
+  // User Accounts (persisted in localStorage with salted password hashes)
+  const [userList, setUserList] = useState<UserAccount[]>(() => loadStoredAuthUsers());
+
+  // In-app modals for Reset Password & Hapus Akun (avoids blocked browser alert/confirm in iframe)
+  const [resetPasswordUser, setResetPasswordUser] = useState<UserAccount | null>(null);
+  const [resetPasswordValue, setResetPasswordValue] = useState('');
+  const [resetPasswordConfirm, setResetPasswordConfirm] = useState('');
+  const [resetPasswordError, setResetPasswordError] = useState('');
+  const [deleteUserTarget, setDeleteUserTarget] = useState<UserAccount | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RBAC_USERS_STORAGE_KEY, JSON.stringify(userList));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [userList]);
 
   // Form for New User
   const [newUserName, setNewUserName] = useState('');
@@ -973,22 +941,44 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
   };
 
   // Add User
-  const handleAddUser = (e: React.FormEvent) => {
+  const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newUserName.trim() || !newUserUsername.trim()) return;
+    const cleanName = newUserName.trim();
+    const cleanUsername = newUserUsername.trim();
+    const cleanPassword = newUserPassword.trim();
+    if (!cleanName || !cleanUsername) return;
+
+    const duplicate = userList.some(
+      (u) => u.username.toLowerCase() === cleanUsername.toLowerCase()
+    );
+    if (duplicate) {
+      setSaveToast(`Gagal: Username "${cleanUsername}" sudah terdaftar.`);
+      setTimeout(() => setSaveToast(''), 4000);
+      return;
+    }
+
+    if (cleanPassword.length < 6) {
+      setSaveToast('Gagal: Password akun baru minimal 6 karakter.');
+      setTimeout(() => setSaveToast(''), 4000);
+      return;
+    }
 
     const matchedRole = roles.find((r) => r.key === newUserRole);
+    const nextId = Math.max(0, ...userList.map((u) => u.id)) + 1;
+    const credential = await createPasswordCredential(cleanPassword);
     const newUser: UserAccount = {
-      id: userList.length + 1,
-      name: newUserName.trim(),
+      id: nextId,
+      name: cleanName,
       nip: newUserNip.trim() || '-',
       jabatan: newUserJabatan.trim() || matchedRole?.name || 'Staf Tata Usaha',
-      username: newUserUsername.trim(),
+      username: cleanUsername,
       roleKey: newUserRole,
       status: 'Aktif',
+      passwordUpdatedAt: new Date().toLocaleString('id-ID'),
+      credential,
     };
 
-    setUserList([...userList, newUser]);
+    setUserList((prev) => [...prev, newUser]);
     setNewUserName('');
     setNewUserNip('');
     setNewUserJabatan('');
@@ -996,6 +986,76 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
     setNewUserPassword('');
     setSaveToast(`Pengguna "${newUser.name}" berhasil didaftarkan!`);
     setTimeout(() => setSaveToast(''), 3500);
+  };
+
+  // Open Reset Password Modal
+  const handleOpenResetPassword = (user: UserAccount) => {
+    setResetPasswordUser(user);
+    setResetPasswordValue('');
+    setResetPasswordConfirm('');
+    setResetPasswordError('');
+  };
+
+  // Save Reset Password
+  const handleConfirmResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetPasswordUser) return;
+
+    const nextPass = resetPasswordValue.trim();
+    if (nextPass.length < 6) {
+      setResetPasswordError('Password baru minimal 6 karakter.');
+      return;
+    }
+    if (nextPass !== resetPasswordConfirm.trim()) {
+      setResetPasswordError('Konfirmasi password tidak cocok.');
+      return;
+    }
+
+    const updatedAt = new Date().toLocaleString('id-ID');
+    const credential = await createPasswordCredential(nextPass);
+    setUserList((prev) =>
+      prev.map((item) =>
+        item.id === resetPasswordUser.id
+          ? { ...item, passwordUpdatedAt: updatedAt, credential }
+          : item
+      )
+    );
+    setSaveToast(`Password akun "${resetPasswordUser.username}" berhasil diperbarui.`);
+    setResetPasswordUser(null);
+    setResetPasswordValue('');
+    setResetPasswordConfirm('');
+    setResetPasswordError('');
+    setTimeout(() => setSaveToast(''), 4000);
+  };
+
+  // Reset Password to default
+  const handleResetToDefaultPassword = () => {
+    if (!resetPasswordUser) return;
+    const updatedAt = new Date().toLocaleString('id-ID');
+    setUserList((prev) =>
+      prev.map((item) =>
+        item.id === resetPasswordUser.id
+          ? { ...item, passwordUpdatedAt: updatedAt, credential: DEFAULT_RESET_CREDENTIAL }
+          : item
+      )
+    );
+    setSaveToast(
+      `Password akun "${resetPasswordUser.username}" berhasil di-reset ke password default.`
+    );
+    setResetPasswordUser(null);
+    setResetPasswordValue('');
+    setResetPasswordConfirm('');
+    setResetPasswordError('');
+    setTimeout(() => setSaveToast(''), 4000);
+  };
+
+  // Confirm Delete User Account
+  const handleConfirmDeleteUser = () => {
+    if (!deleteUserTarget || deleteUserTarget.roleKey === 'admin') return;
+    setUserList((prev) => prev.filter((item) => item.id !== deleteUserTarget.id));
+    setSaveToast(`Akun "${deleteUserTarget.name}" (${deleteUserTarget.username}) berhasil dihapus.`);
+    setDeleteUserTarget(null);
+    setTimeout(() => setSaveToast(''), 4000);
   };
 
   const filteredUsers = userList.filter((u) => {
@@ -1052,8 +1112,19 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
 
       {/* Toast Notification */}
       {saveToast && (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl flex items-center gap-2 font-bold shadow-xs">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div
+          role={saveToast.startsWith('Gagal:') ? 'alert' : 'status'}
+          className={`p-3 border text-xs rounded-xl flex items-center gap-2 font-bold shadow-xs ${
+            saveToast.startsWith('Gagal:')
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          }`}
+        >
+          {saveToast.startsWith('Gagal:') ? (
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          ) : (
+            <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+          )}
           <span>{saveToast}</span>
         </div>
       )}
@@ -1269,24 +1340,24 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
                         <td className="p-3 text-center">
                           <div className="flex items-center justify-center gap-1">
                             <button
+                              type="button"
                               title="Reset Password"
-                              onClick={() => alert(`Password akun ${u.username} di-reset ke default.`)}
-                              className="p-1 text-slate-500 hover:text-sky-600 rounded hover:bg-slate-100 cursor-pointer"
+                              onClick={() => handleOpenResetPassword(u)}
+                              className="p-1 text-slate-500 hover:text-sky-600 rounded hover:bg-slate-100 cursor-pointer transition"
                             >
                               <Lock className="w-3.5 h-3.5" />
                             </button>
                             <button
-                              title="Hapus Akun"
+                              type="button"
+                              title={u.roleKey === 'admin' ? 'Akun Admin utama tidak dapat dihapus' : 'Hapus Akun'}
                               disabled={u.roleKey === 'admin'}
                               onClick={() => {
-                                if (confirm(`Hapus akun ${u.name}?`)) {
-                                  setUserList(userList.filter((item) => item.id !== u.id));
-                                }
+                                if (u.roleKey !== 'admin') setDeleteUserTarget(u);
                               }}
-                              className={`p-1 rounded cursor-pointer ${
+                              className={`p-1 rounded transition ${
                                 u.roleKey === 'admin'
                                   ? 'text-slate-300 cursor-not-allowed'
-                                  : 'text-rose-500 hover:text-rose-700 hover:bg-rose-50'
+                                  : 'text-rose-500 hover:text-rose-700 hover:bg-rose-50 cursor-pointer'
                               }`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1946,6 +2017,186 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: RESET PASSWORD AKUN */}
+      {resetPasswordUser && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setResetPasswordUser(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-300 flex items-center justify-center">
+                  <KeyRound className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black">Reset Password Akun</h3>
+                  <p className="text-[11px] text-slate-300">
+                    {resetPasswordUser.name} ({resetPasswordUser.username})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetPasswordUser(null)}
+                className="text-slate-400 hover:text-white cursor-pointer p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmResetPassword} className="p-5 space-y-3.5 text-xs">
+              {resetPasswordUser.passwordUpdatedAt && (
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-[11px] flex items-center gap-2">
+                  <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>Terakhir diperbarui: {resetPasswordUser.passwordUpdatedAt}</span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Password Baru <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  placeholder="Minimal 6 karakter"
+                  value={resetPasswordValue}
+                  onChange={(e) => {
+                    setResetPasswordValue(e.target.value);
+                    if (resetPasswordError) setResetPasswordError('');
+                  }}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-bold mb-1">
+                  Konfirmasi Password Baru <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="password"
+                  placeholder="Ulangi password baru"
+                  value={resetPasswordConfirm}
+                  onChange={(e) => {
+                    setResetPasswordConfirm(e.target.value);
+                    if (resetPasswordError) setResetPasswordError('');
+                  }}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                />
+              </div>
+
+              {resetPasswordError && (
+                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{resetPasswordError}</span>
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={handleResetToDefaultPassword}
+                  className="px-3 py-2 border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg font-bold cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset ke Default</span>
+                </button>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setResetPasswordUser(null)}
+                    className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-bold hover:bg-slate-50 cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg shadow-xs cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Simpan Password</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: KONFIRMASI HAPUS AKUN */}
+      {deleteUserTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setDeleteUserTarget(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-rose-600 text-white px-5 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black">Hapus Akun Pengguna</h3>
+                  <p className="text-[11px] text-rose-100">Konfirmasi penghapusan akun</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteUserTarget(null)}
+                className="text-rose-100 hover:text-white cursor-pointer p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <p className="text-slate-700 leading-relaxed">
+                Apakah Anda yakin ingin menghapus akun{' '}
+                <strong className="text-slate-900">{deleteUserTarget.name}</strong> dengan username{' '}
+                <strong className="font-mono text-sky-700">{deleteUserTarget.username}</strong>?
+              </p>
+
+              <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1 text-[11px]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">Jabatan:</span>
+                  <span className="font-semibold text-slate-800 text-right">{deleteUserTarget.jabatan}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">Peran:</span>
+                  <span className="font-semibold text-slate-800">
+                    {roles.find((r) => r.key === deleteUserTarget.roleKey)?.name || deleteUserTarget.roleKey}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteUserTarget(null)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 font-bold hover:bg-slate-50 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteUser}
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg shadow-xs cursor-pointer flex items-center gap-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Ya, Hapus Akun</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

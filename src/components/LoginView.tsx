@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { SchoolSettings } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
+import { authenticateUser } from '../utils/auth';
 import {
   Lock,
   User,
@@ -35,27 +36,43 @@ export const LoginView: React.FC<LoginViewProps> = ({
   onLogin,
   onOpenVerification,
 }) => {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('password2026');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [errorField, setErrorField] = useState<'username' | 'password' | 'both' | 'role' | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isQRModalOpen, setIsQRModalOpen] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationResult, setVerificationResult] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username.trim() || !password.trim()) {
-      setError('Harap masukkan nama pengguna dan kata sandi.');
+    setError('');
+    setErrorField(null);
+
+    if (!username.trim() || !password) {
+      setError('Harap masukkan nama pengguna (username/NIP) dan kata sandi terlebih dahulu.');
+      setErrorField('both');
       return;
     }
 
-    let roleName = 'Administrator Sistem';
-    if (username.toLowerCase().includes('wali')) roleName = 'Wali Kelas';
-    else if (username.toLowerCase().includes('op')) roleName = 'Operator Sekolah / TU';
-    else if (username.toLowerCase().includes('guru')) roleName = 'Guru Mata Pelajaran';
+    setIsSubmitting(true);
+    try {
+      const result = await authenticateUser(username, password);
+      if (!result.ok) {
+        setError(result.message);
+        setErrorField(result.field);
+        return;
+      }
 
-    onLogin(roleName, username);
+      onLogin(result.roleLabel, result.user.username);
+    } catch {
+      setError('Terjadi kendala saat memverifikasi akun. Silakan coba beberapa saat lagi.');
+      setErrorField('both');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleVerifyDoc = (e: React.FormEvent) => {
@@ -136,7 +153,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
               <div className="flex flex-wrap gap-2 text-[11px]">
                 <div className="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-slate-200 font-semibold flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 text-sky-400" />
-                  <span>T.A. {schoolSettings.activeAcademicYear || '2026/2027'} (Ganjil)</span>
+                  <span>
+                    T.A. {schoolSettings.activeAcademicYear || '2026/2027'} (
+                    {(schoolSettings.activeSemester || '1 (Ganjil)').toLowerCase().includes('genap')
+                      ? 'Genap'
+                      : 'Ganjil'}
+                    )
+                  </span>
                 </div>
               </div>
             </div>
@@ -231,8 +254,11 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
             {/* Error Message */}
             {error && (
-              <div className="mt-3 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg font-medium flex items-center gap-2">
-                <Info className="w-4 h-4 text-rose-600 shrink-0" />
+              <div
+                role="alert"
+                className="mt-3 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg font-medium flex items-start gap-2"
+              >
+                <Info className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
@@ -251,10 +277,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <input
                     type="text"
                     required
+                    autoComplete="username"
                     value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="admin / NIP"
-                    className="w-full pl-10 pr-3 py-2.5 border border-sky-500 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-200 transition bg-white"
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      if (error) {
+                        setError('');
+                        setErrorField(null);
+                      }
+                    }}
+                    placeholder="Masukkan username atau NIP"
+                    className={`w-full pl-10 pr-3 py-2.5 border rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 transition bg-white ${
+                      errorField === 'username' || errorField === 'both' || errorField === 'role'
+                        ? 'border-rose-500 focus:ring-rose-200 focus:border-rose-500'
+                        : 'border-sky-500 focus:ring-sky-200'
+                    }`}
                   />
                 </div>
               </div>
@@ -271,10 +308,21 @@ export const LoginView: React.FC<LoginViewProps> = ({
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="•••••••••••••••••••••"
-                    className="w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition bg-white"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) {
+                        setError('');
+                        setErrorField(null);
+                      }
+                    }}
+                    placeholder="Masukkan kata sandi"
+                    className={`w-full pl-10 pr-10 py-2.5 border rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 transition bg-white ${
+                      errorField === 'password' || errorField === 'both'
+                        ? 'border-rose-500 focus:ring-rose-200 focus:border-rose-500'
+                        : 'border-slate-300 focus:ring-sky-500 focus:border-sky-500'
+                    }`}
                   />
                   <button
                     type="button"
@@ -289,9 +337,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
               {/* Submit Button */}
               <button
                 type="submit"
-                className="w-full py-3 bg-[#1d4ed8] hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/25 flex items-center justify-center gap-2 transition cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full py-3 bg-[#1d4ed8] hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/25 flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-wait"
               >
-                <span>Masuk ke Sistem</span>
+                <span>{isSubmitting ? 'Memverifikasi...' : 'Masuk ke Sistem'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </form>
@@ -342,14 +391,9 @@ export const LoginView: React.FC<LoginViewProps> = ({
             </p>
             <p className="text-[11px] text-slate-500">
               Build & Powered by{' '}
-              <a
-                href="https://syntaxtrust.web.id"
-                target="_blank"
-                rel="noreferrer"
-                className="text-sky-600 font-bold hover:underline"
-              >
-                SyntaxTrust Web IT Solutions (syntaxtrust.web.id)
-              </a>
+              <span className="text-sky-600 font-bold">
+                M. Eko Haris Sulistiawan, S.Sos
+              </span>
             </p>
           </div>
         </div>

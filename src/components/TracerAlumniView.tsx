@@ -1110,7 +1110,7 @@ export const TracerAlumniView: React.FC<TracerAlumniViewProps> = ({
                   setIsLicenseModalOpen(false);
                   setNotification({
                     type: 'success',
-                    message: 'Permintaan konsultasi telah dikirimkan ke tim representatif Syntax Trust.',
+                    message: 'Permintaan konsultasi telah dikirimkan ke M. Eko Haris Sulistiawan, S.Sos.',
                   });
                   setTimeout(() => setNotification(null), 4000);
                 }}

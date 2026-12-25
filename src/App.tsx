@@ -266,6 +266,8 @@ export default function App() {
     setIsLogoutModalOpen(false);
     setIsLoggedIn(false);
     localStorage.setItem('siduk_auth', 'false');
+    localStorage.removeItem('siduk_role');
+    localStorage.removeItem('siduk_user');
     addAuditLog('Logout dari Sistem', `Sesi diakhiri oleh ${activeUser}`);
   };
 

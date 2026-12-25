@@ -871,8 +871,8 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
                 <div className="w-60">
                   <p className="invisible text-[9px] mb-1">Placeholder</p>
                   <p className="mb-14">Kepala Urusan Tata Usaha,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.administrationHead || 'M. EKO HARIS SULISTIAWAN.,S.SOS'}
+                  <p className="font-bold underline">
+                    {schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos'}
                   </p>
                   <p className="font-mono text-[10px]">
                     NIP. {schoolSettings.administrationNip || '-'}
@@ -899,8 +899,8 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
                     {schoolSettings.regency || 'Bojonegoro'}, 26 Oktober 2026
                   </p>
                   <p className="mb-14">Kepala Sekolah,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.principalName || 'DR. MOLYONO.,M.MPD'}
+                  <p className="font-bold underline">
+                    {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                   </p>
                   <p className="font-mono text-[10px]">
                     NIP. {schoolSettings.principalNip || '-'}
@@ -1146,8 +1146,8 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
                 <div className="w-60">
                   <p className="invisible mb-1 text-[9px]">Placeholder</p>
                   <p className="mb-14">Kepala Urusan Tata Usaha,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.administrationHead || 'M. EKO HARIS SULISTIAWAN.,S.SOS'}
+                  <p className="font-bold underline">
+                    {schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos'}
                   </p>
                   <p className="font-mono text-[10px]">
                     NIP. {schoolSettings.administrationNip || '-'}
@@ -1158,8 +1158,8 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
                     {schoolSettings.regency || 'Bojonegoro'}, 26 Oktober 2026
                   </p>
                   <p className="mb-14">Kepala Sekolah,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.principalName || 'DR. MOLYONO.,M.MPD'}
+                  <p className="font-bold underline">
+                    {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                   </p>
                   <p className="font-mono text-[10px]">
                     NIP. {schoolSettings.principalNip || '-'}
@@ -1405,8 +1405,8 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
                 <div className="w-60">
                   <p className="invisible mb-1 text-[9px]">Placeholder</p>
                   <p className="mb-14">Kepala Urusan Tata Usaha,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.administrationHead || 'M. EKO HARIS SULISTIAWAN.,S.SOS'}
+                  <p className="font-bold underline">
+                    {schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos'}
                   </p>
                   <p className="font-mono text-[10px]">
                     NIP. {schoolSettings.administrationNip || '-'}
@@ -1417,8 +1417,8 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
                     {schoolSettings.regency || 'Bojonegoro'}, 26 Oktober 2026
                   </p>
                   <p className="mb-14">Kepala Sekolah,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.principalName || 'DR. MOLYONO.,M.MPD'}
+                  <p className="font-bold underline">
+                    {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                   </p>
                   <p className="font-mono text-[10px]">
                     NIP. {schoolSettings.principalNip || '-'}
@@ -1664,8 +1664,8 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
                 <div className="w-60">
                   <p className="invisible mb-1 text-[9px]">Placeholder</p>
                   <p className="mb-14">Kepala Urusan Tata Usaha,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.administrationHead || 'M. EKO HARIS SULISTIAWAN.,S.SOS'}
+                  <p className="font-bold underline">
+                    {schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos'}
                   </p>
                   <p className="font-mono text-[10px]">
                     NIP. {schoolSettings.administrationNip || '-'}
@@ -1676,8 +1676,8 @@ export const BukuIndukPreviewModal: React.FC<BukuIndukPreviewModalProps> = ({
                     {schoolSettings.regency || 'Bojonegoro'}, 26 Oktober 2026
                   </p>
                   <p className="mb-14">Kepala Sekolah,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.principalName || 'DR. MOLYONO.,M.MPD'}
+                  <p className="font-bold underline">
+                    {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                   </p>
                   <p className="font-mono text-[10px]">
                     NIP. {schoolSettings.principalNip || '-'}

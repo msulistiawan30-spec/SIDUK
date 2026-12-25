@@ -468,7 +468,7 @@ export const ManajemenMutasiView: React.FC<ManajemenMutasiViewProps> = ({
                 <p className="text-[11px]">Mengetahui,</p>
                 <p className="font-semibold mb-20 text-[11px]">Kepala Sekolah,</p>
                 <p className="font-bold underline text-xs">
-                  {schoolSettings.principalName || 'Dr. Molyono.,M.Mpd'}
+                  {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                 </p>
                 <p className="text-[10px] text-slate-600 font-sans mt-0.5">
                   NIP. {schoolSettings.principalNip || '-'}
@@ -479,8 +479,8 @@ export const ManajemenMutasiView: React.FC<ManajemenMutasiViewProps> = ({
               <div className="flex flex-col items-center">
                 <p className="text-[11px]">Bojonegoro, 02 November 2026</p>
                 <p className="font-semibold mb-20 text-[11px]">Kepala Urusan Tata Usaha,</p>
-                <p className="font-bold underline uppercase text-xs">
-                  {schoolSettings.administrationHead || 'M. EKO HARIS SULISTIAWAN.,S.SOS'}
+                <p className="font-bold underline text-xs">
+                  {schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos'}
                 </p>
                 <p className="text-[10px] text-slate-600 font-sans mt-0.5">
                   NIP. {schoolSettings.administrationNip || '-'}
@@ -952,8 +952,8 @@ export const ManajemenMutasiView: React.FC<ManajemenMutasiViewProps> = ({
                 <div className="flex flex-col items-center">
                   <p>Bojonegoro, {selectedStudentForSurat.date || '02 November 2026'}</p>
                   <p className="font-semibold mb-16">Kepala Sekolah,</p>
-                  <p className="font-bold underline uppercase">
-                    {schoolSettings.principalName || 'Dr. Molyono.,M.Mpd'}
+                  <p className="font-bold underline">
+                    {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                   </p>
                   <p className="text-[10px] text-slate-600 font-sans">
                     NIP. {schoolSettings.principalNip || '-'}

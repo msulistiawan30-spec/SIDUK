@@ -109,6 +109,26 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
   const getLiveClassCount = (className: string) =>
     students.filter((s) => s.currentClass?.toLowerCase().trim() === className.toLowerCase().trim()).length;
 
+  const getClassInfo = (className?: string) => {
+    if (!className) return classes[0];
+    const target = className.toLowerCase().trim();
+    return classes.find((c) => c.name?.toLowerCase().trim() === target);
+  };
+
+  const getHomeroomDisplay = (className?: string) => {
+    const cls = getClassInfo(className);
+    const rawName = cls?.homeroomTeacher?.trim() || '';
+    const isUnassigned =
+      !rawName || rawName === '-' || rawName.toLowerCase().includes('belum ditentukan');
+    const rawNip = cls?.homeroomNip?.trim() || '';
+    return {
+      name: isUnassigned ? '................................' : rawName,
+      nip: !rawNip || rawNip === '-' ? '-' : rawNip,
+      isUnassigned,
+      program: cls?.programKeahlian,
+    };
+  };
+
   // Filter students for batch print, sorted by Daftar Urut Peserta Didik
   const getBatchStudents = () => {
     const sortByRegister = (list: Student[]) =>
@@ -1226,7 +1246,7 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                   <div className="w-64">
                     <p className="text-[11px] text-slate-700">{schoolSettings.district}, 25 Oktober 2026</p>
                     <p className="font-semibold text-slate-800 mb-16 text-[11px]">Kepala Sekolah,</p>
-                    <p className="font-bold underline uppercase">{schoolSettings.principalName}</p>
+                    <p className="font-bold underline">{schoolSettings.principalName}</p>
                     <p className="text-[10px] font-mono text-slate-600">NIP. {schoolSettings.principalNip}</p>
                   </div>
                 </div>
@@ -1287,13 +1307,13 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                   <div>
                     <p className="text-[11px] text-slate-700">Mitra Industri (DUDI),</p>
                     <p className="font-semibold text-slate-800 mb-16 text-[11px]">Lead Technical Assessor</p>
-                    <p className="font-bold underline uppercase">BAMBANG SUPRIYADI, S.T.</p>
+                    <p className="font-bold underline">Bambang Supriyadi, S.T.</p>
                     <p className="text-[10px] text-slate-600">PT Telkom Indonesia</p>
                   </div>
                   <div>
                     <p className="text-[11px] text-slate-700">{schoolSettings.district}, 25 Oktober 2026</p>
                     <p className="font-semibold text-slate-800 mb-16 text-[11px]">Kepala Sekolah,</p>
-                    <p className="font-bold underline uppercase">{schoolSettings.principalName}</p>
+                    <p className="font-bold underline">{schoolSettings.principalName}</p>
                     <p className="text-[10px] font-mono text-slate-600">NIP. {schoolSettings.principalNip}</p>
                   </div>
                 </div>
@@ -1350,7 +1370,12 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                         SEMESTER: <span className="text-purple-700">{selectedLegerSemester}</span>
                       </div>
                       <div>
-                        KOMPETENSI: <span className="text-slate-900">{students[0]?.programKeahlian || 'Teknik Jaringan Komputer'}</span>
+                        KOMPETENSI:{' '}
+                        <span className="text-slate-900">
+                          {getHomeroomDisplay(selectedLegerClass).program ||
+                            students[0]?.programKeahlian ||
+                            '-'}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1390,7 +1415,11 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                       </thead>
                       <tbody>
                         {(selectedLegerClass
-                          ? students.filter((s) => s.currentClass === selectedLegerClass)
+                          ? students.filter(
+                              (s) =>
+                                s.currentClass?.toLowerCase().trim() ===
+                                selectedLegerClass.toLowerCase().trim()
+                            )
                           : students.slice(0, 15)
                         ).map((s, idx) => {
                           const baseScore = 80 + (idx % 12);
@@ -1432,19 +1461,28 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                   <div>
                     <p>Mengetahui,</p>
                     <p className="font-semibold mb-12">Kepala Tata Usaha</p>
-                    <p className="font-bold underline uppercase">{schoolSettings.administrationHead}</p>
+                    <p className="font-bold underline">{schoolSettings.administrationHead}</p>
                     <p className="font-mono text-slate-500">NIP. {schoolSettings.administrationNip}</p>
                   </div>
                   <div>
                     <p>Wali Kelas,</p>
-                    <p className="font-semibold mb-12">{selectedLegerClass || 'X TKJ 1'}</p>
-                    <p className="font-bold underline uppercase">BAMBANG SUDARMONO, S.Pd.</p>
-                    <p className="font-mono text-slate-500">NIP. 19820415 200801 1 012</p>
+                    <p className="font-semibold mb-12">{selectedLegerClass || classes[0]?.name || '-'}</p>
+                    {(() => {
+                      const hr = getHomeroomDisplay(selectedLegerClass);
+                      return (
+                        <>
+                          <p className={`font-bold ${hr.isUnassigned ? '' : 'underline'}`}>
+                            {hr.name}
+                          </p>
+                          <p className="font-mono text-slate-500">NIP. {hr.nip}</p>
+                        </>
+                      );
+                    })()}
                   </div>
                   <div>
                     <p>{schoolSettings.district}, 03 November 2026</p>
                     <p className="font-semibold mb-12">Kepala Sekolah,</p>
-                    <p className="font-bold underline uppercase">{schoolSettings.principalName}</p>
+                    <p className="font-bold underline">{schoolSettings.principalName}</p>
                     <p className="font-mono text-slate-500">NIP. {schoolSettings.principalNip}</p>
                   </div>
                 </div>
@@ -1456,7 +1494,11 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
           {activeDoc === 'massal-nilai' && (
             <div id="print-area" className="w-full flex flex-col items-center gap-8 pb-12 print:pb-0 print:gap-0">
               {(selectedNilaiClass
-                ? students.filter((s) => s.currentClass === selectedNilaiClass)
+                ? students.filter(
+                    (s) =>
+                      s.currentClass?.toLowerCase().trim() ===
+                      selectedNilaiClass.toLowerCase().trim()
+                  )
                 : students.slice(0, 6)
               ).map((student, idx) => (
                 <div
@@ -1582,13 +1624,22 @@ export const PusatCetakView: React.FC<PusatCetakViewProps> = ({
                     </div>
                     <div>
                       <p>Wali Kelas,</p>
-                      <p className="mt-12 font-bold underline uppercase">BAMBANG SUDARMONO, S.Pd.</p>
-                      <p className="font-mono text-slate-500">NIP. 19820415 200801 1 012</p>
+                      {(() => {
+                        const hr = getHomeroomDisplay(student.currentClass || selectedNilaiClass);
+                        return (
+                          <>
+                            <p className={`mt-12 font-bold ${hr.isUnassigned ? '' : 'underline'}`}>
+                              {hr.name}
+                            </p>
+                            <p className="font-mono text-slate-500">NIP. {hr.nip}</p>
+                          </>
+                        );
+                      })()}
                     </div>
                     <div>
                       <p>{schoolSettings.district}, 03 November 2026</p>
                       <p className="font-semibold">Kepala Sekolah,</p>
-                      <p className="mt-12 font-bold underline uppercase">{schoolSettings.principalName}</p>
+                      <p className="mt-12 font-bold underline">{schoolSettings.principalName}</p>
                       <p className="font-mono text-slate-500">NIP. {schoolSettings.principalNip}</p>
                     </div>
                   </div>

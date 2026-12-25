@@ -385,14 +385,9 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
         </p>
         <p>
           Build & Powered by{' '}
-          <a
-            href="https://syntaxtrust.web.id"
-            target="_blank"
-            rel="noreferrer"
-            className="text-sky-600 font-bold hover:underline"
-          >
-            SyntaxTrust Web IT Solutions (syntaxtrust.web.id)
-          </a>
+          <span className="text-sky-600 font-bold">
+            M. Eko Haris Sulistiawan, S.Sos
+          </span>
         </p>
       </footer>
     </div>

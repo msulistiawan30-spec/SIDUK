@@ -566,8 +566,8 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
               <div className="mt-8 pt-4 border-t border-slate-300 flex justify-between items-center text-center text-xs">
                 <div className="w-56">
                   <p className="text-[10px]">Kepala Urusan Tata Usaha,</p>
-                  <p className="font-bold underline uppercase mt-12">
-                    {schoolSettings.administrationHead || 'M. EKO HARIS SULISTIAWAN, S.SOS'}
+                  <p className="font-bold underline mt-12">
+                    {schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos'}
                   </p>
                   <p className="text-[9.5px] font-mono text-slate-600">
                     NIP. {schoolSettings.administrationNip || '-'}
@@ -587,8 +587,8 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
                 <div className="w-56">
                   <p className="text-[10px]">{schoolSettings.district || 'Bojonegoro'}, 03 November 2026</p>
                   <p className="text-[10px]">Kepala Sekolah,</p>
-                  <p className="font-bold underline uppercase mt-12">
-                    {schoolSettings.principalName || 'DR. MOLYONO, M.MPD'}
+                  <p className="font-bold underline mt-12">
+                    {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                   </p>
                   <p className="text-[9.5px] font-mono text-slate-600">
                     NIP. {schoolSettings.principalNip || '-'}

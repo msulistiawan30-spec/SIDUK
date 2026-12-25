@@ -1595,7 +1595,7 @@ NIP. ${schoolSettings.principalNip || '-'}
                   <div className="w-64 text-center">
                     <p>Bojonegoro, 05 November 2026</p>
                     <p className="font-bold mb-14">Kepala Sekolah,</p>
-                    <p className="font-bold underline uppercase">{schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}</p>
+                    <p className="font-bold underline">{schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}</p>
                     <p className="text-[10px] text-slate-600 font-mono">NIP. {schoolSettings.principalNip || '-'}</p>
                   </div>
                 </div>

@@ -319,13 +319,13 @@ export const MutasiPesertaDidikView: React.FC<{
             <div>
               <p className="text-[10px]">Mengetahui,</p>
               <p className="font-semibold mb-14 text-[10.5px]">Kepala Sekolah,</p>
-              <p className="font-bold underline uppercase">{schoolSettings.principalName}</p>
+              <p className="font-bold underline">{schoolSettings.principalName}</p>
               <p className="text-[9.5px] font-mono text-slate-600">NIP. {schoolSettings.principalNip}</p>
             </div>
             <div>
               <p className="text-[10px]">{schoolSettings.district}, 02 Oktober 2026</p>
               <p className="font-semibold mb-14 text-[10.5px]">Kepala Urusan Tata Usaha,</p>
-              <p className="font-bold underline uppercase">{schoolSettings.administrationHead}</p>
+              <p className="font-bold underline">{schoolSettings.administrationHead}</p>
               <p className="text-[9.5px] font-mono text-slate-600">NIP. {schoolSettings.administrationNip}</p>
             </div>
           </div>

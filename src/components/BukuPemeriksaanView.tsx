@@ -119,13 +119,13 @@ export const BukuPemeriksaanView: React.FC<BukuPemeriksaanViewProps> = ({
     };
   });
 
-  const principalName = schoolSettings.principalName || 'Dr. Molyono.,M.MPd';
+  const principalName = schoolSettings.principalName || 'Dr. Molyono,.M.Pd';
   const principalNip = schoolSettings.principalNip
     ? `NIP. ${schoolSettings.principalNip}`
     : 'NIP. -';
 
   const ktuName =
-    schoolSettings.administrationHead || 'M. EKO HARIS SULISTIAWAN.,S.SOS';
+    schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos';
   const ktuNip = schoolSettings.administrationNip
     ? `NIP. ${schoolSettings.administrationNip}`
     : 'NIP. -';
@@ -254,7 +254,7 @@ export const BukuPemeriksaanView: React.FC<BukuPemeriksaanViewProps> = ({
             <div className="text-center w-64">
               <p className="text-[11px]">Mengetahui,</p>
               <p className="text-[11px] mb-16">Kepala Sekolah,</p>
-              <p className="font-bold underline uppercase text-slate-950 text-[11px]">
+              <p className="font-bold underline text-slate-950 text-[11px]">
                 {principalName}
               </p>
               <p className="text-[10px] text-slate-900 mt-0.5">{principalNip}</p>
@@ -266,7 +266,7 @@ export const BukuPemeriksaanView: React.FC<BukuPemeriksaanViewProps> = ({
                 {district}, 03 November 2026
               </p>
               <p className="text-[11px] mb-16 mt-2">Kepala Urusan Tata Usaha,</p>
-              <p className="font-bold underline uppercase text-slate-950 text-[11px]">
+              <p className="font-bold underline text-slate-950 text-[11px]">
                 {ktuName}
               </p>
               <p className="text-[10px] text-slate-900 mt-0.5">{ktuNip}</p>

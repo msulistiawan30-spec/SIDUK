@@ -237,8 +237,8 @@ export const RegisterNomorUrutView: React.FC<RegisterNomorUrutViewProps> = ({
                 <div className="h-4"></div>
                 <p className="font-normal text-[11px] leading-tight">Mengetahui,</p>
                 <p className="font-normal text-[11px] mb-20 leading-tight">Kepala Sekolah,</p>
-                <p className="font-bold text-[11px] uppercase tracking-wide border-b border-black inline-block">
-                  {schoolSettings.principalName || 'Dr. Molyono.,M.Pd'}
+                <p className="font-bold text-[11px] tracking-wide border-b border-black inline-block">
+                  {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                 </p>
                 <p className="text-[10px] text-black mt-0.5">
                   NIP -
@@ -253,8 +253,8 @@ export const RegisterNomorUrutView: React.FC<RegisterNomorUrutViewProps> = ({
                 <p className="font-normal text-[11px] mb-20 leading-tight">
                   Kepala Urusan Tata Usaha,
                 </p>
-                <p className="font-bold text-[11px] uppercase tracking-wide border-b border-black inline-block">
-                  {schoolSettings.administrationHead || 'M. EKO HARIS SULISTIAWAN.,S.SOS'}
+                <p className="font-bold text-[11px] tracking-wide border-b border-black inline-block">
+                  {schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos'}
                 </p>
                 <p className="text-[10px] text-black mt-0.5">
                   NIP -

@@ -114,7 +114,7 @@ export const ArsipAlumniMutasiView: React.FC<ArsipAlumniMutasiViewProps> = ({
     name: 'SMKN DANDER',
     npsn: '20541259',
     address: 'Jl. KHR. Moh Rosyid Desa Sumbertlaseh Kec. Dander Bojonegoro',
-    principalName: 'DR. MOLYONO.,M.MPD',
+    principalName: 'Dr. Molyono,.M.Pd',
     principalNip: '-',
     activeAcademicYear: '2026/2027',
   } as SchoolSettings,
@@ -728,8 +728,8 @@ export const ArsipAlumniMutasiView: React.FC<ArsipAlumniMutasiViewProps> = ({
                     <div>Kepala Sekolah,</div>
                   </div>
                   <div>
-                    <div className="font-bold uppercase underline">
-                      {schoolSettings.principalName || 'DR. MOLYONO.,M.MPD'}
+                    <div className="font-bold underline">
+                      {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
                     </div>
                     <div className="text-[11px] text-slate-600">NIP. {schoolSettings.principalNip || '-'}</div>
                   </div>

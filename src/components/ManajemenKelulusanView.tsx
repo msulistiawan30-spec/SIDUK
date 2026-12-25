@@ -1545,7 +1545,7 @@ export const ManajemenKelulusanView: React.FC<ManajemenKelulusanViewProps> = ({
                 <div className="text-center flex flex-col items-center">
                   <p>Bojonegoro, 03 November 2026</p>
                   <p className="font-semibold mb-20">Kepala Sekolah,</p>
-                  <p className="font-bold underline uppercase text-xs">
+                  <p className="font-bold underline text-xs">
                     {schoolSettings.principalName || 'Dr. Molyono, M.MPd'}
                   </p>
                   <p className="text-[10px] text-slate-600 font-sans">

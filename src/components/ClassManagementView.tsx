@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Student,
   ProgramKeahlian,
@@ -64,6 +64,9 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
 }) => {
   // Local state for classes list so adding/editing updates immediately
   const [classList, setClassList] = useState<SchoolClass[]>(propClasses);
+  useEffect(() => {
+    setClassList(propClasses);
+  }, [propClasses]);
   const [subView, setSubView] = useState<'list' | 'detail' | 'kenaikan' | 'tambah-siswa'>(initialSubView);
   const [selectedClass, setSelectedClass] = useState<SchoolClass | null>(
     propClasses.find((c) => c.name === 'X DKV') || propClasses[0] || null
@@ -226,14 +229,19 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
   const handleSaveEditClass = (e: React.FormEvent) => {
     e.preventDefault();
     if (!classToEdit) return;
-    const updated = classList.map((c) => (c.id === classToEdit.id ? classToEdit : c));
+    const normalized: SchoolClass = {
+      ...classToEdit,
+      homeroomTeacher: classToEdit.homeroomTeacher?.trim() || 'Belum ditentukan',
+      homeroomNip: classToEdit.homeroomNip?.trim() || '-',
+    };
+    const updated = classList.map((c) => (c.id === normalized.id ? normalized : c));
     setClassList(updated);
     if (onUpdateClasses) onUpdateClasses(updated);
-    if (selectedClass && selectedClass.id === classToEdit.id) {
-      setSelectedClass(classToEdit);
+    if (selectedClass && selectedClass.id === normalized.id) {
+      setSelectedClass(normalized);
     }
     setIsEditClassModalOpen(false);
-    alert(`Data kelas ${classToEdit.name} berhasil diperbarui!`);
+    alert(`Data kelas ${normalized.name} berhasil diperbarui!`);
   };
 
   // Handlers for Protection Modal
@@ -1347,9 +1355,24 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
                         </span>
                       </td>
                       <td className="p-3.5">
-                        <span className="text-[11px] text-amber-600 font-semibold flex items-center gap-1">
-                          ⚠️ {cls.homeroomTeacher}
-                        </span>
+                        {(() => {
+                          const teacherName = cls.homeroomTeacher?.trim() || '';
+                          const isUnassigned =
+                            !teacherName ||
+                            teacherName === '-' ||
+                            teacherName.toLowerCase().includes('belum ditentukan');
+                          return isUnassigned ? (
+                            <span className="text-[11px] text-amber-600 font-semibold flex items-center gap-1">
+                              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                              {teacherName || 'Belum ditentukan'}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-800 font-semibold flex items-center gap-1.5">
+                              <UserCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              {teacherName}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="p-3.5 text-center">
                         <div className="flex items-center justify-center gap-1.5">
@@ -1674,7 +1697,21 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
                   type="text"
                   value={classToEdit.homeroomTeacher}
                   onChange={(e) => setClassToEdit({ ...classToEdit, homeroomTeacher: e.target.value })}
+                  placeholder="Contoh: Budi Santoso, S.Pd."
                   className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  NIP WALI KELAS
+                </label>
+                <input
+                  type="text"
+                  value={classToEdit.homeroomNip === '-' ? '' : classToEdit.homeroomNip}
+                  onChange={(e) => setClassToEdit({ ...classToEdit, homeroomNip: e.target.value })}
+                  placeholder="Opsional (contoh: 19820415 200801 1 012)"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 font-mono"
                 />
               </div>
 
