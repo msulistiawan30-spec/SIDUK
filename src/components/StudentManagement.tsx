@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import * as XLSX from 'xlsx';
 import { Student, ProgramKeahlian, SchoolClass } from '../types';
 import {
   Table,
@@ -169,7 +170,7 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
     currentPage * entriesPerPage
   );
 
-  const handleExportCSV = () => {
+  const handleExportExcel = () => {
     const headers = [
       'REG',
       'NOMOR INDUK',
@@ -182,28 +183,55 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
       'KELAS',
       'STATUS',
     ];
-    const rows = filteredStudents.map((s, idx) => [
+    const dataRows = filteredStudents.map((s, idx) => [
       idx + 1,
-      s.nipd,
-      s.nisn,
-      `"${s.fullName}"`,
-      s.birthPlace,
-      s.birthDate,
-      s.gender,
-      `"${s.programKeahlian}"`,
-      s.currentClass,
-      s.status,
+      String(s.nipd ?? ''),
+      String(s.nisn ?? ''),
+      s.fullName || '',
+      s.birthPlace || '',
+      s.birthDate || '',
+      s.gender || '',
+      s.programKeahlian || '',
+      s.currentClass || '',
+      s.status || '',
     ]);
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Data_Peserta_Didik_${schoolSettings?.name || 'SMKN_DANDER'}_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+
+    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+
+    // Ensure NIPD and NISN stay formatted as text so leading zeros are preserved in Excel
+    dataRows.forEach((_, idx) => {
+      const rowNum = idx + 2;
+      const nipdCell = worksheet[`B${rowNum}`];
+      const nisnCell = worksheet[`C${rowNum}`];
+      if (nipdCell) {
+        nipdCell.t = 's';
+        nipdCell.z = '@';
+      }
+      if (nisnCell) {
+        nisnCell.t = 's';
+        nisnCell.z = '@';
+      }
+    });
+
+    worksheet['!cols'] = [
+      { wch: 6 },  // REG
+      { wch: 15 }, // NOMOR INDUK
+      { wch: 14 }, // NISN
+      { wch: 30 }, // NAMA LENGKAP
+      { wch: 18 }, // TEMPAT LAHIR
+      { wch: 14 }, // TGL LAHIR
+      { wch: 10 }, // GENDER
+      { wch: 28 }, // PROGRAM KEAHLIAN
+      { wch: 16 }, // KELAS
+      { wch: 12 }, // STATUS
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Data Peserta Didik');
+
+    const schoolName = (schoolSettings?.name || 'SMKN_DANDER').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const dateStr = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(workbook, `Data_Peserta_Didik_${schoolName}_${dateStr}.xlsx`);
   };
 
   const handleAddSubmit = (e: React.FormEvent) => {
@@ -1008,11 +1036,12 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
             {/* Export Excel */}
             <button
               type="button"
-              onClick={handleExportCSV}
+              onClick={handleExportExcel}
+              title="Export data peserta didik ke format Excel (.xlsx)"
               className="px-3 py-1.5 border border-emerald-500 text-emerald-700 hover:bg-emerald-50/50 rounded-lg font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
               <span>📥</span>
-              <span>Export Excel</span>
+              <span>Export Excel (.xlsx)</span>
             </button>
 
             {/* Import Dapodik */}
