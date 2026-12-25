@@ -704,7 +704,10 @@ export default function App() {
           )}
 
           {(currentMenu === 'rbac' || currentMenu === 'manajemen-pengguna') && (
-            <RBACView initialTab={currentMenu === 'manajemen-pengguna' ? 'pengguna' : 'matriks'} />
+            <RBACView
+              initialTab={currentMenu === 'manajemen-pengguna' ? 'pengguna' : 'matriks'}
+              activeRole={activeRole}
+            />
           )}
 
           {currentMenu === 'keahlian' && (

@@ -21,6 +21,8 @@ import {
   Info,
   Sliders,
   Sparkles,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   StoredAuthUser,
@@ -669,9 +671,15 @@ const INITIAL_ACTIVE_PERMISSIONS = new Set<string>([
 
 interface RBACViewProps {
   initialTab?: 'pengguna' | 'matriks';
+  activeRole?: string;
 }
 
-export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) => {
+export const RBACView: React.FC<RBACViewProps> = ({
+  initialTab = 'matriks',
+  activeRole = 'ADMIN',
+}) => {
+  const normalizedRole = (activeRole || '').trim().toLowerCase();
+  const isAdmin = normalizedRole === 'admin' || normalizedRole.includes('administrator');
   const [activeTab, setActiveTab] = useState<'pengguna' | 'matriks'>(initialTab);
   const [roles, setRoles] = useState<RoleDef[]>(DEFAULT_ROLES);
   const [categories, setCategories] = useState<ModuleCategoryDef[]>(DEFAULT_CATEGORIES);
@@ -701,6 +709,7 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
   const [resetPasswordValue, setResetPasswordValue] = useState('');
   const [resetPasswordConfirm, setResetPasswordConfirm] = useState('');
   const [resetPasswordError, setResetPasswordError] = useState('');
+  const [showResetPassword, setShowResetPassword] = useState(false);
   const [deleteUserTarget, setDeleteUserTarget] = useState<UserAccount | null>(null);
 
   useEffect(() => {
@@ -988,18 +997,20 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
     setTimeout(() => setSaveToast(''), 3500);
   };
 
-  // Open Reset Password Modal
+  // Open Edit / Reset Password Modal (Administrator only)
   const handleOpenResetPassword = (user: UserAccount) => {
+    if (!isAdmin) return;
     setResetPasswordUser(user);
     setResetPasswordValue('');
     setResetPasswordConfirm('');
     setResetPasswordError('');
+    setShowResetPassword(false);
   };
 
-  // Save Reset Password
+  // Save Edit / Reset Password (Administrator only)
   const handleConfirmResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resetPasswordUser) return;
+    if (!isAdmin || !resetPasswordUser) return;
 
     const nextPass = resetPasswordValue.trim();
     if (nextPass.length < 6) {
@@ -1025,12 +1036,13 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
     setResetPasswordValue('');
     setResetPasswordConfirm('');
     setResetPasswordError('');
+    setShowResetPassword(false);
     setTimeout(() => setSaveToast(''), 4000);
   };
 
-  // Reset Password to default
+  // Reset Password to default (Administrator only)
   const handleResetToDefaultPassword = () => {
-    if (!resetPasswordUser) return;
+    if (!isAdmin || !resetPasswordUser) return;
     const updatedAt = new Date().toLocaleString('id-ID');
     setUserList((prev) =>
       prev.map((item) =>
@@ -1299,7 +1311,7 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
                     <th className="p-3">USERNAME</th>
                     <th className="p-3 text-center">PERAN SISTEM</th>
                     <th className="p-3 text-center">STATUS</th>
-                    <th className="p-3 text-center w-20">AKSI</th>
+                    <th className="p-3 text-center w-28">AKSI</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1339,14 +1351,26 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
                         </td>
                         <td className="p-3 text-center">
                           <div className="flex items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              title="Reset Password"
-                              onClick={() => handleOpenResetPassword(u)}
-                              className="p-1 text-slate-500 hover:text-sky-600 rounded hover:bg-slate-100 cursor-pointer transition"
-                            >
-                              <Lock className="w-3.5 h-3.5" />
-                            </button>
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                title="Edit Kata Sandi"
+                                onClick={() => handleOpenResetPassword(u)}
+                                className="p-1 text-amber-600 hover:text-amber-700 rounded hover:bg-amber-50 cursor-pointer transition"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                title="Reset Password"
+                                onClick={() => handleOpenResetPassword(u)}
+                                className="p-1 text-slate-500 hover:text-sky-600 rounded hover:bg-slate-100 cursor-pointer transition"
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               type="button"
                               title={u.roleKey === 'admin' ? 'Akun Admin utama tidak dapat dihapus' : 'Hapus Akun'}
@@ -2037,7 +2061,7 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
                   <KeyRound className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black">Reset Password Akun</h3>
+                  <h3 className="text-sm font-black">Edit / Reset Kata Sandi Akun</h3>
                   <p className="text-[11px] text-slate-300">
                     {resetPasswordUser.name} ({resetPasswordUser.username})
                   </p>
@@ -2064,16 +2088,30 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
                 <label className="block text-slate-700 font-bold mb-1">
                   Password Baru <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="password"
-                  placeholder="Minimal 6 karakter"
-                  value={resetPasswordValue}
-                  onChange={(e) => {
-                    setResetPasswordValue(e.target.value);
-                    if (resetPasswordError) setResetPasswordError('');
-                  }}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
-                />
+                <div className="relative">
+                  <input
+                    type={showResetPassword ? 'text' : 'password'}
+                    placeholder="Minimal 6 karakter"
+                    value={resetPasswordValue}
+                    onChange={(e) => {
+                      setResetPasswordValue(e.target.value);
+                      if (resetPasswordError) setResetPasswordError('');
+                    }}
+                    className="w-full pl-3 pr-10 py-2 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-sky-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetPassword((prev) => !prev)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                    title={showResetPassword ? 'Sembunyikan Password' : 'Lihat Password'}
+                  >
+                    {showResetPassword ? (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Eye className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -2081,7 +2119,7 @@ export const RBACView: React.FC<RBACViewProps> = ({ initialTab = 'matriks' }) =>
                   Konfirmasi Password Baru <span className="text-rose-500">*</span>
                 </label>
                 <input
-                  type="password"
+                  type={showResetPassword ? 'text' : 'password'}
                   placeholder="Ulangi password baru"
                   value={resetPasswordConfirm}
                   onChange={(e) => {
