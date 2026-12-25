@@ -88,16 +88,19 @@ export default function App() {
     jabatan: string;
     avatarUrl?: string;
   }>(() => {
-    const saved = localStorage.getItem('siduk_user_profile');
-    return saved
-      ? JSON.parse(saved)
-      : {
-          fullName: 'M. EKO HARIS SULISTIAWAN',
-          username: 'admin',
-          nip: '-',
-          jabatan: 'Kepala Tata Usaha',
-          avatarUrl: '',
-        };
+    try {
+      const saved = localStorage.getItem('siduk_user_profile');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // fallback to default profile
+    }
+    return {
+      fullName: 'M. EKO HARIS SULISTIAWAN',
+      username: 'admin',
+      nip: '-',
+      jabatan: 'Kepala Tata Usaha',
+      avatarUrl: '',
+    };
   });
 
   // Presentation Mode State (Full screen dashboard presentation)
@@ -115,10 +118,15 @@ export default function App() {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
+        const rawLogo = parsed.logoUrl || './assets/logo-smkn-dander.png';
+        const normalizedLogo =
+          typeof rawLogo === 'string' && rawLogo.startsWith('/assets/')
+            ? `.${rawLogo}`
+            : rawLogo;
         return {
           ...initialSchoolSettings,
           ...parsed,
-          logoUrl: parsed.logoUrl || '/assets/logo-smkn-dander.png',
+          logoUrl: normalizedLogo,
         };
       } catch {
         return initialSchoolSettings;
@@ -215,8 +223,12 @@ export default function App() {
   const [mutations] = useState<MutationRecord[]>(initialMutations);
   const [tracers] = useState<AlumniTracer[]>(initialTracer);
   const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(() => {
-    const saved = localStorage.getItem('siduk_audit_logs');
-    return saved ? JSON.parse(saved) : initialAuditLogs;
+    try {
+      const saved = localStorage.getItem('siduk_audit_logs');
+      return saved ? JSON.parse(saved) : initialAuditLogs;
+    } catch {
+      return initialAuditLogs;
+    }
   });
 
   // Modal States
@@ -224,25 +236,45 @@ export default function App() {
   const [selectedStudentForManagement, setSelectedStudentForManagement] = useState<Student | null>(null);
   const [isReleaseModalOpen, setIsReleaseModalOpen] = useState<boolean>(false);
 
-  // Sync to localStorage
+  // Sync to localStorage safely (avoids crashing on QuotaExceededError)
   useEffect(() => {
-    localStorage.setItem('siduk_school_settings', JSON.stringify(schoolSettings));
+    try {
+      localStorage.setItem('siduk_school_settings', JSON.stringify(schoolSettings));
+    } catch {
+      // ignore storage write errors
+    }
   }, [schoolSettings]);
 
   useEffect(() => {
-    localStorage.setItem('siduk_students', JSON.stringify(students));
+    try {
+      localStorage.setItem('siduk_students', JSON.stringify(students));
+    } catch {
+      // ignore storage quota errors on large datasets/photos
+    }
   }, [students]);
 
   useEffect(() => {
-    localStorage.setItem('siduk_programs', JSON.stringify(programs));
+    try {
+      localStorage.setItem('siduk_programs', JSON.stringify(programs));
+    } catch {
+      // ignore storage write errors
+    }
   }, [programs]);
 
   useEffect(() => {
-    localStorage.setItem('siduk_classes', JSON.stringify(classes));
+    try {
+      localStorage.setItem('siduk_classes', JSON.stringify(classes));
+    } catch {
+      // ignore storage write errors
+    }
   }, [classes]);
 
   useEffect(() => {
-    localStorage.setItem('siduk_audit_logs', JSON.stringify(auditLogs));
+    try {
+      localStorage.setItem('siduk_audit_logs', JSON.stringify(auditLogs));
+    } catch {
+      // ignore storage write errors
+    }
   }, [auditLogs]);
 
   // Auth Handlers

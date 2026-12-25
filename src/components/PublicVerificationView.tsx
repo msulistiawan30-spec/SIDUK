@@ -88,7 +88,7 @@ export const PublicVerificationView: React.FC<PublicVerificationViewProps> = ({
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-white shadow-xs p-1 border border-slate-200 flex items-center justify-center shrink-0">
             <img
-              src="/assets/logo-smkn-dander.png"
+              src="./assets/logo-smkn-dander.png"
               alt="Logo SMKN Dander"
               className="w-full h-full object-contain"
             />

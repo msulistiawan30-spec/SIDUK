@@ -52,7 +52,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'h
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#0c1a32] p-1.5 flex items-center justify-center shrink-0">
                   <img
-                    src="/pwa-192x192.png"
+                    src="./pwa-192x192.png"
                     alt="SIDUK"
                     className="w-full h-full object-contain"
                   />

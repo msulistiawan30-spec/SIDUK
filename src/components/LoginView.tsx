@@ -106,14 +106,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 p-2 flex items-center justify-center shadow-inner">
                 <img
-                  src="/assets/tut-wuri-handayani.svg"
+                  src="./assets/tut-wuri-handayani.svg"
                   alt="Tut Wuri Handayani - Kemendikbud"
                   className="w-full h-full object-contain"
                 />
               </div>
               <div className="w-12 h-12 rounded-xl bg-white/10 border border-white/20 p-2 flex items-center justify-center shadow-inner">
                 <img
-                  src="/assets/logo-smkn-dander.png"
+                  src="./assets/logo-smkn-dander.png"
                   alt="Logo Resmi SMKN Dander"
                   className="w-full h-full object-contain"
                 />

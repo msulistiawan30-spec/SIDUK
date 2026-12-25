@@ -165,7 +165,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="w-9 h-9 bg-sky-50 border border-sky-100 text-sky-600 rounded-lg flex items-center justify-center font-bold text-lg shrink-0 shadow-xs overflow-hidden p-0.5">
               <img
-                src={(schoolSettings as any)?.logoUrl || '/assets/logo-smkn-dander.png'}
+                src={(schoolSettings as any)?.logoUrl || './assets/logo-smkn-dander.png'}
                 alt="Logo SMKN DANDER"
                 className="w-full h-full object-contain"
               />

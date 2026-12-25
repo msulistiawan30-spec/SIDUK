@@ -14,7 +14,7 @@ import { officialRegister1144 } from './nomorUrutRegisterData';
 
 export const initialSchoolSettings: SchoolSettings = {
   name: 'SMKN DANDER',
-  logoUrl: '/assets/logo-smkn-dander.png',
+  logoUrl: './assets/logo-smkn-dander.png',
   npsn: '20541259',
   nss: '',
   principalName: 'Dr. Molyono,.M.Pd',

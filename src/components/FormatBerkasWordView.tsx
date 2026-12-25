@@ -1469,7 +1469,7 @@ NIP. ${schoolSettings.principalNip || '-'}
                 <div className="border-b-2 border-black pb-3 flex items-center gap-4">
                   <div className="w-16 h-16 flex items-center justify-center shrink-0">
                     <img
-                      src={schoolSettings.logoUrl || '/assets/logo-smkn-dander.png'}
+                      src={schoolSettings.logoUrl || './assets/logo-smkn-dander.png'}
                       alt="Logo SMKN DANDER"
                       className="w-16 h-16 object-contain"
                     />

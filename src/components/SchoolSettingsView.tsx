@@ -38,7 +38,7 @@ export const SchoolSettingsView: React.FC<SchoolSettingsViewProps> = ({
 }) => {
   const [formData, setFormData] = useState<SchoolSettings>({
     ...settings,
-    logoUrl: settings.logoUrl || '/assets/logo-smkn-dander.png',
+    logoUrl: settings.logoUrl || './assets/logo-smkn-dander.png',
     name: settings.name || 'SMKN DANDER',
     address: settings.address || 'Jl. KHR. Moh Rosyid Desa Sumbertlaseh Kec. Dander Bojonegoro',
     activeJenjang: settings.activeJenjang || 'SMK',
@@ -309,7 +309,7 @@ export const SchoolSettingsView: React.FC<SchoolSettingsViewProps> = ({
                   </label>
                   <div className="w-full h-36 border border-slate-200 rounded-lg p-2 flex items-center justify-center bg-white shadow-2xs overflow-hidden">
                     <img
-                      src={formData.logoUrl || '/assets/logo-smkn-dander.png'}
+                      src={formData.logoUrl || './assets/logo-smkn-dander.png'}
                       alt="Logo Resmi SMKN DANDER"
                       className="max-h-full max-w-full object-contain"
                     />
