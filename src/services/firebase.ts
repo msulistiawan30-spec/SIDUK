@@ -16,6 +16,7 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  deleteDoc,
   writeBatch,
   query,
   where,
@@ -277,6 +278,19 @@ export async function saveClassToCloud(cls: SchoolClass): Promise<void> {
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteClassFromCloud(classId: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) return;
+  const safeId = classId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
+  if (!safeId) return;
+  const path = `schoolClasses/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'schoolClasses', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 

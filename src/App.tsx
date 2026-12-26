@@ -6,6 +6,7 @@ import {
   signInCloudWithGoogle,
   signOutCloud,
   saveClassToCloud,
+  deleteClassFromCloud,
   syncAllClassesToCloud,
   saveSchoolSettingsToCloud,
   syncAllAppDataToCloud,
@@ -722,6 +723,29 @@ export default function App() {
     return localSaved;
   };
 
+  const handleDeleteClass = (target: SchoolClass): boolean => {
+    const updated = classesRef.current.filter((c) => c.id !== target.id);
+    setClasses(updated);
+    const localSaved = saveClassesToStorage(updated);
+    addAuditLog('Hapus Kelas', `Kelas ${target.name} dihapus (tidak ada siswa)`);
+    if (cloudUser) {
+      void deleteClassFromCloud(target.id)
+        .then(() => {
+          setCloudSyncNotice({
+            type: 'success',
+            text: `Kelas ${target.name} dihapus lokal & disinkronkan ke Cloud.`,
+          });
+        })
+        .catch(() => {
+          setCloudSyncNotice({
+            type: 'error',
+            text: `Kelas ${target.name} dihapus lokal, namun gagal sinkron penghapusan ke Cloud.`,
+          });
+        });
+    }
+    return localSaved;
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem('siduk_audit_logs', JSON.stringify(auditLogs));
@@ -1220,6 +1244,7 @@ export default function App() {
               onNavigate={(menu) => setCurrentMenu(menu)}
               onAddStudent={handleAddStudent}
               onUpdateClasses={handleUpdateClasses}
+              onDeleteClass={handleDeleteClass}
               cloudUserEmail={cloudUser?.email || null}
               isCloudSyncing={isCloudSyncing}
               cloudSyncNotice={cloudSyncNotice}
@@ -1243,6 +1268,7 @@ export default function App() {
               onNavigate={(menu) => setCurrentMenu(menu)}
               onAddStudent={handleAddStudent}
               onUpdateClasses={handleUpdateClasses}
+              onDeleteClass={handleDeleteClass}
               cloudUserEmail={cloudUser?.email || null}
               isCloudSyncing={isCloudSyncing}
               cloudSyncNotice={cloudSyncNotice}

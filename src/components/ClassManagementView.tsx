@@ -17,6 +17,7 @@ import {
   Eye,
   Edit2,
   Lock,
+  Trash2,
   ArrowLeft,
   Calendar,
   Clock,
@@ -54,6 +55,7 @@ export interface ClassManagementViewProps {
   onNavigate: (menuKey: string) => void;
   onAddStudent?: (student: Omit<Student, 'id'>) => void;
   onUpdateClasses?: (classes: SchoolClass[], changedClass?: SchoolClass) => boolean | void;
+  onDeleteClass?: (cls: SchoolClass) => boolean | void;
   cloudUserEmail?: string | null;
   isCloudSyncing?: boolean;
   cloudSyncNotice?: { type: 'success' | 'error' | 'info'; text: string } | null;
@@ -75,6 +77,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
   onNavigate,
   onAddStudent,
   onUpdateClasses,
+  onDeleteClass,
   cloudUserEmail,
   isCloudSyncing = false,
   cloudSyncNotice,
@@ -110,6 +113,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
   const [classToEdit, setClassToEdit] = useState<SchoolClass | null>(null);
   const [isProtectionModalOpen, setIsProtectionModalOpen] = useState(false);
   const [protectedClassTarget, setProtectedClassTarget] = useState<SchoolClass | null>(null);
+  const [classToDelete, setClassToDelete] = useState<SchoolClass | null>(null);
   const [classNotice, setClassNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Import Wali Kelas Modal State
@@ -559,10 +563,48 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
     }
   };
 
-  // Handlers for Protection Modal
+  // Handlers for Protection & Delete Class Modals
   const handleOpenProtectionModal = (cls: SchoolClass) => {
     setProtectedClassTarget(cls);
     setIsProtectionModalOpen(true);
+  };
+
+  const handleConfirmDeleteClass = () => {
+    if (!classToDelete) return;
+    const target = classToDelete;
+    const liveCount = getLiveClassCount(target);
+    if (liveCount > 0) {
+      setClassToDelete(null);
+      setProtectedClassTarget(target);
+      setIsProtectionModalOpen(true);
+      return;
+    }
+
+    const updated = classList.filter((c) => c.id !== target.id);
+    setClassList(updated);
+    if (selectedClass?.id === target.id) {
+      setSelectedClass(updated[0] || null);
+    }
+    const maxPage = Math.max(1, Math.ceil(updated.length / entriesPerPage));
+    if (currentPage > maxPage) {
+      setCurrentPage(maxPage);
+    }
+
+    const saved = onDeleteClass
+      ? onDeleteClass(target)
+      : onUpdateClasses
+        ? onUpdateClasses(updated)
+        : true;
+    setClassToDelete(null);
+
+    if (saved === false) {
+      showClassNotice(
+        'error',
+        `Kelas ${target.name} dihapus sementara, namun gagal disimpan ke penyimpanan browser.`
+      );
+    } else {
+      showClassNotice('success', `Kelas ${target.name} berhasil dihapus.`);
+    }
   };
 
   // Handlers for Bulk Promote
@@ -1889,14 +1931,32 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
 
-                          {/* Button 3: Dark Gray Lock (Gambar 7 & Gambar 5) */}
-                          <button
-                            title="Terproteksi: Kelas masih memiliki data siswa/nilai"
-                            onClick={() => handleOpenProtectionModal(cls)}
-                            className="p-1.5 bg-slate-600 hover:bg-slate-700 text-white rounded shadow-xs cursor-pointer transition"
-                          >
-                            <Lock className="w-3.5 h-3.5" />
-                          </button>
+                          {/* Button 3: Delete (active when 0 students) or Dark Gray Lock (protected when students exist) */}
+                          {(() => {
+                            const liveCount = getLiveClassCount(cls);
+                            if (liveCount === 0) {
+                              return (
+                                <button
+                                  type="button"
+                                  title="Hapus Kelas (tidak ada siswa)"
+                                  onClick={() => setClassToDelete(cls)}
+                                  className="p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded shadow-xs cursor-pointer transition"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              );
+                            }
+                            return (
+                              <button
+                                type="button"
+                                title={`Terproteksi: Kelas masih memiliki ${liveCount} siswa`}
+                                onClick={() => handleOpenProtectionModal(cls)}
+                                className="p-1.5 bg-slate-600 hover:bg-slate-700 text-white rounded shadow-xs cursor-pointer transition"
+                              >
+                                <Lock className="w-3.5 h-3.5" />
+                              </button>
+                            );
+                          })()}
                         </div>
                       </td>
                     </tr>
@@ -2368,6 +2428,36 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
         </div>
       )}
 
+      {classToDelete && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center space-y-4 border border-slate-200 animate-scale-up">
+            <div className="w-16 h-16 mx-auto rounded-full border-4 border-rose-200 flex items-center justify-center text-rose-600 bg-rose-50">
+              <Trash2 className="w-7 h-7" />
+            </div>
+            <h3 className="text-xl font-black text-slate-900">Hapus Kelas</h3>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Apakah Anda yakin ingin menghapus kelas <strong>"{classToDelete.name}"</strong>? Kelas ini tidak memiliki peserta didik sehingga aman untuk dihapus.
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 pt-3">
+              <button
+                type="button"
+                onClick={() => setClassToDelete(null)}
+                className="py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-lg text-xs transition cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteClass}
+                className="py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-lg text-xs shadow-md transition cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isProtectionModalOpen && protectedClassTarget && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center space-y-4 border border-slate-200 animate-scale-up">
@@ -2377,7 +2467,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
             <h3 className="text-xl font-black text-slate-900">Proteksi Hapus Kelas</h3>
             <p className="text-xs text-slate-600 leading-relaxed">
               Kelas <strong>"{protectedClassTarget.name}"</strong> tidak dapat dihapus karena masih memiliki{' '}
-              <strong>{protectedClassTarget.studentCount} data siswa</strong>. Silakan kosongkan atau pindahkan data siswa/nilai terlebih dahulu jika ingin menghapus kelas ini.
+              <strong>{getLiveClassCount(protectedClassTarget)} data siswa</strong>. Silakan kosongkan atau pindahkan data siswa/nilai terlebih dahulu jika ingin menghapus kelas ini.
             </p>
             <div className="pt-3">
               <button
