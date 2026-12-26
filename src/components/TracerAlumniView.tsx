@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import { Student, SchoolSettings } from '../types';
 import {
   Compass,
@@ -376,6 +377,7 @@ export const TracerAlumniView: React.FC<TracerAlumniViewProps> = ({
     return [];
   });
 
+  const didMountTracerRef = useRef(false);
   // Save changes
   useEffect(() => {
     try {
@@ -383,6 +385,11 @@ export const TracerAlumniView: React.FC<TracerAlumniViewProps> = ({
     } catch {
       // ignore
     }
+    if (!didMountTracerRef.current) {
+      didMountTracerRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('tracerAlumni', () => alumniList);
   }, [alumniList]);
 
   // Table Controls

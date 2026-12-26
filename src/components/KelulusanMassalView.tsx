@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import { Student, SchoolSettings, SchoolClass } from '../types';
 import {
   GraduationCap,
@@ -374,6 +375,7 @@ export const KelulusanMassalView: React.FC<KelulusanMassalViewProps> = ({
     return DEFAULT_SENIORS_DKV;
   });
 
+  const didMountLulusMassalRef = useRef(false);
   // Save changes
   useEffect(() => {
     try {
@@ -381,6 +383,11 @@ export const KelulusanMassalView: React.FC<KelulusanMassalViewProps> = ({
     } catch {
       // ignore
     }
+    if (!didMountLulusMassalRef.current) {
+      didMountLulusMassalRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('lulusMassal', () => seniorList);
   }, [seniorList]);
 
   // Selected student IDs (checkmarked)
@@ -492,6 +499,7 @@ export const KelulusanMassalView: React.FC<KelulusanMassalViewProps> = ({
           return item;
         });
         localStorage.setItem('siduk_kelulusan_datastore', JSON.stringify(updatedKel));
+        scheduleDatasetCloudSync('kelulusan', () => updatedKel);
       }
     } catch {
       // ignore

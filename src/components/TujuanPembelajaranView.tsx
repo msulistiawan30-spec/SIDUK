@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import {
   Upload,
   Download,
@@ -91,9 +92,15 @@ export const TujuanPembelajaranView: React.FC<TujuanPembelajaranViewProps> = () 
     }));
   });
 
+  const didMountTpRef = useRef(false);
   // Save to localStorage whenever tpList changes
   useEffect(() => {
     localStorage.setItem('siduk_tujuan_pembelajaran', JSON.stringify(tpList));
+    if (!didMountTpRef.current) {
+      didMountTpRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('tujuanPembelajaran', () => tpList);
   }, [tpList]);
 
   // Modal States

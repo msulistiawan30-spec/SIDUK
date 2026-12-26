@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import { Student, SchoolSettings } from '../types';
 import {
   GraduationCap,
@@ -276,6 +277,7 @@ export const ManajemenKelulusanView: React.FC<ManajemenKelulusanViewProps> = ({
     return DEFAULT_KELULUSAN_STUDENTS;
   });
 
+  const didMountKelulusanRef = useRef(false);
   // Save to localStorage
   useEffect(() => {
     try {
@@ -283,6 +285,11 @@ export const ManajemenKelulusanView: React.FC<ManajemenKelulusanViewProps> = ({
     } catch {
       // ignore
     }
+    if (!didMountKelulusanRef.current) {
+      didMountKelulusanRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('kelulusan', () => kelulusanData);
   }, [kelulusanData]);
 
   // Filters

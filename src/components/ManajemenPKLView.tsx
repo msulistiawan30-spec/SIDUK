@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import {
   Student,
   SchoolClass,
@@ -150,6 +151,7 @@ export const ManajemenPKLView: React.FC<ManajemenPKLViewProps> = ({
     return { 'X DKV': initialXDkv };
   });
 
+  const didMountPklRef = useRef(false);
   // Save to localStorage when pklDataStore changes
   useEffect(() => {
     try {
@@ -157,6 +159,11 @@ export const ManajemenPKLView: React.FC<ManajemenPKLViewProps> = ({
     } catch {
       // ignore
     }
+    if (!didMountPklRef.current) {
+      didMountPklRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('pkl', () => pklDataStore);
   }, [pklDataStore]);
 
   // Close dropdown on outside click

@@ -12,6 +12,8 @@ import {
   Sparkles,
   ChevronRight,
   GraduationCap,
+  Cloud,
+  CloudOff,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -24,6 +26,9 @@ interface HeaderProps {
     avatarUrl?: string;
   };
   onOpenReleaseModal: () => void;
+  cloudUserEmail?: string | null;
+  isCloudSyncing?: boolean;
+  onOpenCloudSyncModal?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -33,6 +38,9 @@ export const Header: React.FC<HeaderProps> = ({
   schoolSettings,
   currentUser,
   onOpenReleaseModal,
+  cloudUserEmail,
+  isCloudSyncing = false,
+  onOpenCloudSyncModal,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -139,6 +147,32 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Header Info & Actions Matching Screenshot */}
       <div className="flex items-center gap-2 md:gap-3 text-xs">
         <PWAInstallButton variant="header" />
+
+        {onOpenCloudSyncModal && (
+          <button
+            type="button"
+            onClick={onOpenCloudSyncModal}
+            title={
+              cloudUserEmail
+                ? `Cloud Aktif (${cloudUserEmail}) - Klik untuk simpan/muat semua data`
+                : 'Klik untuk hubungkan Cloud Firestore & simpan semua data'
+            }
+            className={`px-2.5 py-1.5 rounded-md font-bold text-xs flex items-center gap-1.5 border transition cursor-pointer shadow-2xs ${
+              cloudUserEmail
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100'
+                : 'bg-sky-50 border-sky-200 text-sky-700 hover:bg-sky-100'
+            }`}
+          >
+            {cloudUserEmail ? (
+              <Cloud className={`w-3.5 h-3.5 text-emerald-600 ${isCloudSyncing ? 'animate-pulse' : ''}`} />
+            ) : (
+              <CloudOff className="w-3.5 h-3.5 text-sky-600" />
+            )}
+            <span className="hidden sm:inline">
+              {isCloudSyncing ? 'Sinkron...' : cloudUserEmail ? 'Cloud Aktif' : 'Cloud Sync'}
+            </span>
+          </button>
+        )}
 
         {/* Jenjang Pill */}
         <div className="flex items-center gap-1.5 bg-[#0284c7] text-white px-2.5 py-1.5 rounded-md font-semibold text-xs shadow-xs">

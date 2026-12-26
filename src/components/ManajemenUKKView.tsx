@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import {
   Student,
   SchoolClass,
@@ -153,6 +154,7 @@ export const ManajemenUKKView: React.FC<ManajemenUKKViewProps> = ({
     return { 'X DKV': initialXDkv };
   });
 
+  const didMountUkkRef = useRef(false);
   // Save to localStorage when ukkDataStore updates
   useEffect(() => {
     try {
@@ -160,6 +162,11 @@ export const ManajemenUKKView: React.FC<ManajemenUKKViewProps> = ({
     } catch {
       // ignore
     }
+    if (!didMountUkkRef.current) {
+      didMountUkkRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('ukk', () => ukkDataStore);
   }, [ukkDataStore]);
 
   // Close dropdown on outside click

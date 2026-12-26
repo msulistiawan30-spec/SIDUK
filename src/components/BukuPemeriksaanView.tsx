@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import { SchoolSettings } from '../types';
 import {
   Printer,
@@ -83,6 +84,7 @@ export const BukuPemeriksaanView: React.FC<BukuPemeriksaanViewProps> = ({
     const updated = [...inspections, newItem];
     setInspections(updated);
     localStorage.setItem('siduk_inspections', JSON.stringify(updated));
+    scheduleDatasetCloudSync('inspections', () => updated);
 
     // Reset and close modal
     setFormName('');
@@ -96,6 +98,7 @@ export const BukuPemeriksaanView: React.FC<BukuPemeriksaanViewProps> = ({
     const updated = inspections.filter((item) => item.id !== id);
     setInspections(updated);
     localStorage.setItem('siduk_inspections', JSON.stringify(updated));
+    scheduleDatasetCloudSync('inspections', () => updated);
   };
 
   const handlePrint = () => {

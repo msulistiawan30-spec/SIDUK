@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import {
   BookOpen,
   Layers,
@@ -52,9 +53,15 @@ export const MataPelajaranView: React.FC<MataPelajaranViewProps> = ({ programs =
     return [];
   });
 
+  const didMountMapelRef = useRef(false);
   // Save to localStorage on change
   useEffect(() => {
     localStorage.setItem('siduk_mata_pelajaran', JSON.stringify(mapelList));
+    if (!didMountMapelRef.current) {
+      didMountMapelRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('mataPelajaran', () => mapelList);
   }, [mapelList]);
 
   // Modal State

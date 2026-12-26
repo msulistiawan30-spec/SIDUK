@@ -1,5 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { LogOut } from 'lucide-react';
+import type { User as FirebaseUser } from 'firebase/auth';
+import {
+  subscribeCloudAuth,
+  signInCloudWithGoogle,
+  signOutCloud,
+  saveClassToCloud,
+  saveSchoolSettingsToCloud,
+  syncAllAppDataToCloud,
+  loadAllAppDataFromCloud,
+  mergeStudentsPreservingLocalPhotos,
+  scheduleDatasetCloudSync,
+  CLOUD_DATASETS,
+  FullCloudSyncSummary,
+  isAssignedTeacher,
+} from './services/firebase';
+import { CloudSyncModal } from './components/CloudSyncModal';
 import {
   Student,
   ProgramKeahlian,
@@ -204,18 +220,81 @@ export default function App() {
     }
     return initialProgramKeahlian;
   });
-  const [classes, setClasses] = useState<SchoolClass[]>(() => {
-    const saved = localStorage.getItem('siduk_classes');
-    if (saved) {
-      try {
-        const parsed: SchoolClass[] = JSON.parse(saved);
-        const total = parsed.reduce((sum, c) => sum + (c.studentCount || 0), 0);
-        if (total >= 1145) return parsed;
-      } catch {
-        // fallback to synced initialClasses
-      }
+  const saveClassesToStorage = (updated: SchoolClass[]): boolean => {
+    try {
+      const homeroomMap: Record<string, { homeroomTeacher: string; homeroomNip: string }> = {};
+      updated.forEach((c) => {
+        const teacher = c.homeroomTeacher?.trim();
+        const nip = c.homeroomNip?.trim();
+        if (
+          (teacher && teacher !== '-' && !teacher.toLowerCase().includes('belum ditentukan')) ||
+          (nip && nip !== '-')
+        ) {
+          homeroomMap[c.id] = {
+            homeroomTeacher: teacher || 'Belum ditentukan',
+            homeroomNip: nip || '-',
+          };
+        }
+      });
+      localStorage.setItem('siduk_homeroom_map', JSON.stringify(homeroomMap));
+      localStorage.setItem('siduk_classes', JSON.stringify(updated));
+      return true;
+    } catch {
+      return false;
     }
-    return initialClasses;
+  };
+
+  const [classes, setClasses] = useState<SchoolClass[]>(() => {
+    let homeroomMap: Record<string, { homeroomTeacher: string; homeroomNip: string }> = {};
+    try {
+      const rawMap = localStorage.getItem('siduk_homeroom_map');
+      if (rawMap) {
+        const parsedMap = JSON.parse(rawMap);
+        if (parsedMap && typeof parsedMap === 'object') {
+          homeroomMap = parsedMap;
+        }
+      }
+    } catch {
+      // ignore corrupted homeroom backup
+    }
+
+    try {
+      const saved = localStorage.getItem('siduk_classes');
+      if (saved) {
+        const parsed: SchoolClass[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((c) => {
+            const backup = homeroomMap[c.id];
+            const currentTeacher = c.homeroomTeacher?.trim() || '';
+            const isMissingTeacher =
+              !currentTeacher ||
+              currentTeacher === '-' ||
+              currentTeacher.toLowerCase().includes('belum ditentukan');
+            if (isMissingTeacher && backup?.homeroomTeacher) {
+              return {
+                ...c,
+                homeroomTeacher: backup.homeroomTeacher,
+                homeroomNip:
+                  c.homeroomNip && c.homeroomNip !== '-' ? c.homeroomNip : backup.homeroomNip || '-',
+              };
+            }
+            return c;
+          });
+        }
+      }
+    } catch {
+      // fallback to initialClasses with homeroom backup restored
+    }
+
+    return initialClasses.map((c) => {
+      const backup = homeroomMap[c.id];
+      if (!backup) return c;
+      return {
+        ...c,
+        homeroomTeacher: backup.homeroomTeacher || c.homeroomTeacher,
+        homeroomNip: backup.homeroomNip || c.homeroomNip,
+      };
+    });
   });
   const [scores] = useState<SubjectScore[]>(initialSubjectScores);
   const [pklList] = useState<PKLRecord[]>(initialPKL);
@@ -262,12 +341,355 @@ export default function App() {
   }, [programs]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('siduk_classes', JSON.stringify(classes));
-    } catch {
-      // ignore storage write errors
-    }
+    saveClassesToStorage(classes);
   }, [classes]);
+
+  // Firebase Cloud Sync States
+  const [cloudUser, setCloudUser] = useState<FirebaseUser | null>(null);
+  const [isCloudSyncing, setIsCloudSyncing] = useState<boolean>(false);
+  const [isCloudSyncModalOpen, setIsCloudSyncModalOpen] = useState<boolean>(false);
+  const [cloudReloadVersion, setCloudReloadVersion] = useState<number>(0);
+  const [lastCloudSummary, setLastCloudSummary] = useState<FullCloudSyncSummary | null>(null);
+  const [cloudSyncNotice, setCloudSyncNotice] = useState<{
+    type: 'success' | 'error' | 'info';
+    text: string;
+  } | null>(null);
+  const classesRef = useRef<SchoolClass[]>(classes);
+  const studentsRef = useRef<Student[]>(students);
+  const programsRef = useRef<ProgramKeahlian[]>(programs);
+  const userProfileRef = useRef(userProfile);
+  const auditLogsRef = useRef<AuditLogItem[]>(auditLogs);
+  const skipAutoSyncRef = useRef<boolean>(true);
+  const autoSyncReadyRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    classesRef.current = classes;
+  }, [classes]);
+  useEffect(() => {
+    studentsRef.current = students;
+  }, [students]);
+  useEffect(() => {
+    programsRef.current = programs;
+  }, [programs]);
+  useEffect(() => {
+    userProfileRef.current = userProfile;
+  }, [userProfile]);
+  useEffect(() => {
+    auditLogsRef.current = auditLogs;
+  }, [auditLogs]);
+
+  const mergeClassesPreferAssigned = (
+    localList: SchoolClass[],
+    cloudList: SchoolClass[]
+  ): SchoolClass[] => {
+    const cloudById = new Map(cloudList.map((c) => [c.id, c]));
+    const merged = localList.map((localCls) => {
+      const cloudCls = cloudById.get(localCls.id);
+      if (!cloudCls) return localCls;
+      cloudById.delete(localCls.id);
+      const localHasTeacher = isAssignedTeacher(localCls.homeroomTeacher);
+      const cloudHasTeacher = isAssignedTeacher(cloudCls.homeroomTeacher);
+      if (cloudHasTeacher) {
+        return {
+          ...localCls,
+          ...cloudCls,
+          studentCount: localCls.studentCount || cloudCls.studentCount,
+        };
+      }
+      if (localHasTeacher) {
+        return localCls;
+      }
+      return {
+        ...localCls,
+        ...cloudCls,
+        studentCount: localCls.studentCount || cloudCls.studentCount,
+      };
+    });
+    cloudById.forEach((extraCls) => merged.push(extraCls));
+    return merged;
+  };
+
+  const pullCloudData = async (silentIfEmpty = false) => {
+    setIsCloudSyncing(true);
+    skipAutoSyncRef.current = true;
+    try {
+      const result = await loadAllAppDataFromCloud();
+      const loadedKeys: string[] = [];
+
+      if (result.classes.length > 0) {
+        const merged = mergeClassesPreferAssigned(classesRef.current, result.classes);
+        setClasses(merged);
+        saveClassesToStorage(merged);
+        loadedKeys.push('Kelas & Wali Kelas');
+      }
+
+      if (result.settings) {
+        setSchoolSettings((prev) => ({ ...prev, ...result.settings }));
+        loadedKeys.push('Pengaturan Sekolah');
+      }
+
+      for (const spec of CLOUD_DATASETS) {
+        const value = result.datasets[spec.key];
+        if (value === undefined || value === null) continue;
+
+        if (spec.key === 'students' && Array.isArray(value) && value.length > 0) {
+          const mergedStudents = mergeStudentsPreservingLocalPhotos(
+            studentsRef.current,
+            value as Student[]
+          );
+          setStudents(mergedStudents);
+          try {
+            localStorage.setItem(spec.localStorageKey, JSON.stringify(mergedStudents));
+          } catch {
+            // ignore quota errors
+          }
+          loadedKeys.push(spec.label);
+          continue;
+        }
+
+        if (spec.key === 'programs' && Array.isArray(value) && value.length > 0) {
+          setPrograms(value as ProgramKeahlian[]);
+          try {
+            localStorage.setItem(spec.localStorageKey, JSON.stringify(value));
+          } catch {
+            // ignore quota errors
+          }
+          loadedKeys.push(spec.label);
+          continue;
+        }
+
+        if (spec.key === 'auditLogs' && Array.isArray(value)) {
+          setAuditLogs(value as AuditLogItem[]);
+          try {
+            localStorage.setItem(spec.localStorageKey, JSON.stringify(value));
+          } catch {
+            // ignore quota errors
+          }
+          loadedKeys.push(spec.label);
+          continue;
+        }
+
+        if (spec.key === 'userProfile' && value && typeof value === 'object') {
+          const incomingProfile = value as Partial<typeof userProfile>;
+          const mergedProfile = {
+            ...userProfileRef.current,
+            ...incomingProfile,
+            avatarUrl:
+              incomingProfile.avatarUrl ||
+              (userProfileRef.current.avatarUrl?.startsWith('data:')
+                ? userProfileRef.current.avatarUrl
+                : ''),
+          };
+          setUserProfile(mergedProfile);
+          try {
+            localStorage.setItem(spec.localStorageKey, JSON.stringify(mergedProfile));
+          } catch {
+            // ignore quota errors
+          }
+          loadedKeys.push(spec.label);
+          continue;
+        }
+
+        try {
+          localStorage.setItem(spec.localStorageKey, JSON.stringify(value));
+          loadedKeys.push(spec.label);
+        } catch {
+          // ignore quota errors
+        }
+      }
+
+      if (loadedKeys.length > 0) {
+        setCloudReloadVersion((v) => v + 1);
+        setCloudSyncNotice({
+          type: 'success',
+          text: `Berhasil memuat ${loadedKeys.length} modul dari Cloud (${loadedKeys.slice(0, 4).join(', ')}${loadedKeys.length > 4 ? ', dll.' : ''}).`,
+        });
+      } else if (!silentIfEmpty) {
+        setCloudSyncNotice({
+          type: 'info',
+          text: 'Belum ada data cadangan di cloud. Klik "Simpan Semua Data ke Cloud" untuk mencadangkan seluruh data aplikasi saat ini.',
+        });
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const isDenied = message.toLowerCase().includes('permission') || message.toLowerCase().includes('denied');
+      let detail = '';
+      try {
+        const parsed = JSON.parse(message) as { path?: string };
+        if (parsed.path) detail = ` (${parsed.path})`;
+      } catch {
+        // non-JSON error
+      }
+      setCloudSyncNotice({
+        type: 'error',
+        text: isDenied
+          ? `Akses cloud ditolak${detail}. Pastikan masuk dengan akun Google Administrator terverifikasi (msulistiawan30@admin.smk.belajar.id) lalu klik "Muat Semua Data dari Cloud" kembali.`
+          : 'Gagal memuat data dari cloud. Periksa koneksi internet Anda.',
+      });
+    } finally {
+      setIsCloudSyncing(false);
+      window.setTimeout(() => {
+        skipAutoSyncRef.current = false;
+        autoSyncReadyRef.current = true;
+      }, 400);
+    }
+  };
+
+  useEffect(() => {
+    const unsubscribe = subscribeCloudAuth((user) => {
+      setCloudUser(user);
+      if (user && user.emailVerified) {
+        void pullCloudData(true);
+      } else {
+        autoSyncReadyRef.current = false;
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  // Debounced auto-sync for top-level datasets when Cloud is connected
+  useEffect(() => {
+    if (!cloudUser || !autoSyncReadyRef.current || skipAutoSyncRef.current) return;
+    scheduleDatasetCloudSync('students', () => studentsRef.current);
+  }, [students, cloudUser]);
+
+  useEffect(() => {
+    if (!cloudUser || !autoSyncReadyRef.current || skipAutoSyncRef.current) return;
+    scheduleDatasetCloudSync('programs', () => programsRef.current);
+  }, [programs, cloudUser]);
+
+  useEffect(() => {
+    if (!cloudUser || !autoSyncReadyRef.current || skipAutoSyncRef.current) return;
+    scheduleDatasetCloudSync('auditLogs', () => auditLogsRef.current);
+  }, [auditLogs, cloudUser]);
+
+  const handleConnectCloud = async () => {
+    setIsCloudSyncing(true);
+    setCloudSyncNotice(null);
+    try {
+      const user = await signInCloudWithGoogle();
+      setCloudUser(user);
+      if (!user.emailVerified) {
+        setCloudSyncNotice({
+          type: 'error',
+          text: 'Email Google belum terverifikasi. Gunakan akun Google terverifikasi.',
+        });
+        return;
+      }
+      await pullCloudData(false);
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user') {
+        setCloudSyncNotice({
+          type: 'info',
+          text: 'Login Google dibatalkan.',
+        });
+      } else {
+        setCloudSyncNotice({
+          type: 'error',
+          text: 'Gagal menghubungkan akun Google untuk sinkronisasi cloud.',
+        });
+      }
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  };
+
+  const handleDisconnectCloud = async () => {
+    try {
+      await signOutCloud();
+      setCloudUser(null);
+      autoSyncReadyRef.current = false;
+      setCloudSyncNotice({
+        type: 'info',
+        text: 'Koneksi cloud diputuskan. Data lokal di browser tetap aman.',
+      });
+    } catch {
+      setCloudSyncNotice({
+        type: 'error',
+        text: 'Gagal memutuskan koneksi cloud.',
+      });
+    }
+  };
+
+  const handlePushClassesToCloud = async () => {
+    if (!cloudUser) {
+      await handleConnectCloud();
+      return;
+    }
+    setIsCloudSyncing(true);
+    try {
+      const summary = await syncAllAppDataToCloud({
+        classes: classesRef.current,
+        schoolSettings,
+        overrides: {
+          students: studentsRef.current,
+          programs: programsRef.current,
+          userProfile: userProfileRef.current,
+          auditLogs: auditLogsRef.current,
+        },
+      });
+      setLastCloudSummary(summary);
+      if (summary.failedModules.length > 0) {
+        setCloudSyncNotice({
+          type: 'error',
+          text: `Sebagian data tersimpan (${summary.savedModules.length} modul + kelas & pengaturan), namun ${summary.failedModules.length} modul gagal: ${summary.failedModules.map((f) => f.label).join(', ')}.`,
+        });
+      } else {
+        setCloudSyncNotice({
+          type: 'success',
+          text: `Semua data berhasil disimpan ke Cloud Firestore (${summary.classesCount} kelas, ${summary.assignedTeachersCount} wali kelas terisi, pengaturan sekolah, dan ${summary.savedModules.length} modul).`,
+        });
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const isDenied = message.toLowerCase().includes('permission') || message.toLowerCase().includes('denied');
+      let detail = '';
+      try {
+        const parsed = JSON.parse(message) as { path?: string };
+        if (parsed.path) detail = ` (${parsed.path})`;
+      } catch {
+        // non-JSON error
+      }
+      setCloudSyncNotice({
+        type: 'error',
+        text: isDenied
+          ? `Gagal menyimpan ke cloud${detail}: pastikan akun Google Administrator terverifikasi (msulistiawan30@admin.smk.belajar.id) sudah terhubung.`
+          : 'Gagal menyimpan ke cloud. Periksa koneksi internet Anda.',
+      });
+    } finally {
+      setIsCloudSyncing(false);
+    }
+  };
+
+  const handlePullClassesFromCloud = async () => {
+    if (!cloudUser) {
+      await handleConnectCloud();
+      return;
+    }
+    await pullCloudData(false);
+  };
+
+  const handleUpdateClasses = (updated: SchoolClass[], changedClass?: SchoolClass): boolean => {
+    setClasses(updated);
+    const localSaved = saveClassesToStorage(updated);
+    if (cloudUser && changedClass) {
+      void saveClassToCloud(changedClass)
+        .then(() => {
+          setCloudSyncNotice({
+            type: 'success',
+            text: `Wali kelas ${changedClass.name} tersimpan lokal & disinkronkan ke Cloud.`,
+          });
+        })
+        .catch(() => {
+          setCloudSyncNotice({
+            type: 'error',
+            text: `Tersimpan lokal, namun gagal sinkron ${changedClass.name} ke Cloud. Klik "Simpan Semua Data ke Cloud" nanti.`,
+          });
+        });
+    }
+    return localSaved;
+  };
 
   useEffect(() => {
     try {
@@ -366,12 +788,79 @@ export default function App() {
   const handleSaveSettings = (newSettings: SchoolSettings) => {
     setSchoolSettings(newSettings);
     addAuditLog('Perbarui Pengaturan Sekolah', `Identitas instansi ${newSettings.name}`);
+    if (cloudUser) {
+      void saveSchoolSettingsToCloud(newSettings)
+        .then(() => {
+          setCloudSyncNotice({
+            type: 'success',
+            text: 'Pengaturan sekolah tersimpan lokal & disinkronkan ke Cloud.',
+          });
+        })
+        .catch(() => {
+          setCloudSyncNotice({
+            type: 'error',
+            text: 'Pengaturan tersimpan lokal, namun gagal sinkron ke Cloud.',
+          });
+        });
+    }
   };
 
   const handleRestoreData = (data: any) => {
     if (data.schoolSettings) setSchoolSettings(data.schoolSettings);
     if (data.students) setStudents(data.students);
     addAuditLog('Pemulihan Cadangan Database', 'Restorasi data lengkap dari berkas JSON');
+  };
+
+  const handleResetScores = () => {
+    try {
+      localStorage.setItem('siduk_student_grades_map', '{}');
+    } catch {
+      // ignore storage errors
+    }
+    setStudents((prev) => prev.map((s) => ({ ...s, avgScore: 0 })));
+    setCloudReloadVersion((v) => v + 1);
+    addAuditLog('Reset Semua Nilai', 'Seluruh nilai rapor siswa telah direset');
+  };
+
+  const handleResetAllData = () => {
+    const keysToClear = [
+      'siduk_student_grades_map',
+      'siduk_pkl_datastore',
+      'siduk_ukk_datastore',
+      'siduk_mutasi_datastore',
+      'siduk_kelulusan_datastore',
+      'siduk_lulus_massal_students',
+      'siduk_arsip_alumni_mutasi_data',
+      'siduk_alumni_tracer_datastore',
+      'siduk_inspections',
+      'siduk_homeroom_map',
+    ];
+    for (const key of keysToClear) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    try {
+      localStorage.setItem('siduk_students', '[]');
+    } catch {
+      // ignore storage errors
+    }
+    setStudents([]);
+    const clearedClasses = classesRef.current.map((c) => ({
+      ...c,
+      homeroomTeacher: 'Belum ditentukan',
+      homeroomNip: '-',
+      studentCount: 0,
+    }));
+    setClasses(clearedClasses);
+    saveClassesToStorage(clearedClasses);
+    setCloudReloadVersion((v) => v + 1);
+    addAuditLog(
+      'Kosongkan Seluruh Data',
+      'Seluruh data siswa, nilai, PKL, UKK, mutasi, kelulusan, arsip alumni, dan wali kelas dikosongkan'
+    );
   };
 
   // If user is not logged in, show Login Screen (Page 1) or Public Verification View
@@ -433,11 +922,17 @@ export default function App() {
             schoolSettings={schoolSettings}
             currentUser={userProfile}
             onOpenReleaseModal={() => setIsReleaseModalOpen(true)}
+            cloudUserEmail={cloudUser?.email || null}
+            isCloudSyncing={isCloudSyncing}
+            onOpenCloudSyncModal={() => setIsCloudSyncModalOpen(true)}
           />
         )}
 
         {/* Dynamic Body Content */}
-        <div className={`flex-1 ${isPresentationMode ? 'p-4 md:p-6 lg:p-8' : 'p-4 md:p-8'}`}>
+        <div
+          key={cloudReloadVersion}
+          className={`flex-1 ${isPresentationMode ? 'p-4 md:p-6 lg:p-8' : 'p-4 md:p-8'}`}
+        >
           {currentMenu === 'dashboard' && (
             <DashboardView
               students={students}
@@ -563,7 +1058,14 @@ export default function App() {
               onOpenStudent={(student) => setPreviewStudent(student)}
               onNavigate={(menu) => setCurrentMenu(menu)}
               onAddStudent={handleAddStudent}
-              onUpdateClasses={(updated) => setClasses(updated)}
+              onUpdateClasses={handleUpdateClasses}
+              cloudUserEmail={cloudUser?.email || null}
+              isCloudSyncing={isCloudSyncing}
+              cloudSyncNotice={cloudSyncNotice}
+              onConnectCloud={handleConnectCloud}
+              onDisconnectCloud={handleDisconnectCloud}
+              onPushClassesToCloud={handlePushClassesToCloud}
+              onPullClassesFromCloud={handlePullClassesFromCloud}
             />
           )}
 
@@ -579,7 +1081,14 @@ export default function App() {
               onOpenStudent={(student) => setPreviewStudent(student)}
               onNavigate={(menu) => setCurrentMenu(menu)}
               onAddStudent={handleAddStudent}
-              onUpdateClasses={(updated) => setClasses(updated)}
+              onUpdateClasses={handleUpdateClasses}
+              cloudUserEmail={cloudUser?.email || null}
+              isCloudSyncing={isCloudSyncing}
+              cloudSyncNotice={cloudSyncNotice}
+              onConnectCloud={handleConnectCloud}
+              onDisconnectCloud={handleDisconnectCloud}
+              onPushClassesToCloud={handlePushClassesToCloud}
+              onPullClassesFromCloud={handlePullClassesFromCloud}
             />
           )}
 
@@ -672,6 +1181,7 @@ export default function App() {
                 setUserProfile(newProfile);
                 localStorage.setItem('siduk_user_profile', JSON.stringify(newProfile));
                 addAuditLog('Perbarui Profil Pengguna', `Nama: ${updated.fullName}, Jabatan: ${updated.jabatan}`);
+                scheduleDatasetCloudSync('userProfile', () => newProfile);
               }}
             />
           )}
@@ -690,7 +1200,9 @@ export default function App() {
             <MaintenancePowerToolsView
               students={students}
               schoolSettings={schoolSettings}
-              onResetData={() => handleRestoreData({})}
+              activeRole={activeRole}
+              onResetScores={handleResetScores}
+              onResetData={handleResetAllData}
               onComplianceRepair={() => addAuditLog('Compliance Repair', 'Validasi dan perbaikan data selesai')}
             />
           )}
@@ -742,6 +1254,22 @@ export default function App() {
       <ReleaseModal
         isOpen={isReleaseModalOpen}
         onClose={() => setIsReleaseModalOpen(false)}
+      />
+
+      {/* Global Full Cloud Sync Modal */}
+      <CloudSyncModal
+        isOpen={isCloudSyncModalOpen}
+        onClose={() => setIsCloudSyncModalOpen(false)}
+        cloudUserEmail={cloudUser?.email || null}
+        isCloudSyncing={isCloudSyncing}
+        cloudSyncNotice={cloudSyncNotice}
+        lastSummary={lastCloudSummary}
+        classesCount={classes.length}
+        assignedTeachersCount={classes.filter((c) => isAssignedTeacher(c.homeroomTeacher)).length}
+        onConnectCloud={handleConnectCloud}
+        onDisconnectCloud={handleDisconnectCloud}
+        onPushAllToCloud={handlePushClassesToCloud}
+        onPullAllFromCloud={handlePullClassesFromCloud}
       />
 
       {/* Logout Confirmation Modal */}

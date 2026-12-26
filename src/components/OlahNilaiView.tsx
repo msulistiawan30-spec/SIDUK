@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import {
   Student,
   ProgramKeahlian,
@@ -226,6 +227,7 @@ export const OlahNilaiView: React.FC<OlahNilaiViewProps> = ({
     return {};
   });
 
+  const didMountGradesRef = useRef(false);
   // Save to localStorage when gradesMap updates
   useEffect(() => {
     try {
@@ -233,6 +235,11 @@ export const OlahNilaiView: React.FC<OlahNilaiViewProps> = ({
     } catch {
       // ignore
     }
+    if (!didMountGradesRef.current) {
+      didMountGradesRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('studentGrades', () => gradesMap);
   }, [gradesMap]);
 
   // Close dropdown on outside click

@@ -171,67 +171,375 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   );
 
   const handleExportExcel = () => {
-    const headers = [
-      'REG',
-      'NOMOR INDUK',
-      'NISN',
-      'NAMA LENGKAP',
-      'TEMPAT LAHIR',
-      'TGL LAHIR',
-      'GENDER',
-      'PROGRAM KEAHLIAN',
-      'KELAS',
-      'STATUS',
+    const sections: Array<{ title: string; columns: Array<{ header: string; width: number; isText?: boolean }> }> = [
+      {
+        title: 'I. IDENTITAS & PRIBADI',
+        columns: [
+          { header: 'NO. REGISTRASI', width: 14 },
+          { header: 'NIPD', width: 15, isText: true },
+          { header: 'NISN', width: 14, isText: true },
+          { header: 'NIK', width: 20, isText: true },
+          { header: 'NO. KK', width: 20, isText: true },
+          { header: 'STATUS PESERTA DIDIK', width: 18 },
+          { header: 'JENJANG PENDIDIKAN', width: 16 },
+          { header: 'TINGKAT KELAS', width: 16 },
+          { header: 'PROGRAM / KONSENTRASI KEAHLIAN', width: 28 },
+          { header: 'FASE (MERDEKA)', width: 14 },
+          { header: 'TANGGAL DITERIMA', width: 16 },
+          { header: 'KELAS DITERIMA', width: 16 },
+          { header: 'NAMA LENGKAP', width: 30 },
+          { header: 'NAMA PANGGILAN', width: 16 },
+          { header: 'JENIS KELAMIN (L/P)', width: 14 },
+          { header: 'TEMPAT LAHIR', width: 18 },
+          { header: 'TANGGAL LAHIR (YYYY-MM-DD)', width: 20 },
+          { header: 'AGAMA', width: 14 },
+          { header: 'KEWARGANEGARAAN', width: 16 },
+          { header: 'ANAK KE', width: 10 },
+          { header: 'JML. SAUDARA KANDUNG', width: 14 },
+          { header: 'STATUS ANAK', width: 14 },
+          { header: 'BAHASA SEHARI-HARI', width: 18 },
+        ],
+      },
+      {
+        title: 'II. ALAMAT & KONTAK',
+        columns: [
+          { header: 'ALAMAT LENGKAP', width: 32 },
+          { header: 'RT/RW', width: 11, isText: true },
+          { header: 'DESA/KELURAHAN', width: 20 },
+          { header: 'KECAMATAN', width: 18 },
+          { header: 'KABUPATEN/KOTA', width: 20 },
+          { header: 'PROVINSI', width: 18 },
+          { header: 'KODE POS', width: 11, isText: true },
+          { header: 'NO. HP (WHATSAPP)', width: 18, isText: true },
+          { header: 'E-MAIL PRIBADI', width: 24 },
+          { header: 'TINGGAL DENGAN', width: 18 },
+          { header: 'JARAK KE SEKOLAH', width: 16 },
+          { header: 'TRANSPORTASI', width: 18 },
+        ],
+      },
+      {
+        title: 'III. KESEHATAN',
+        columns: [
+          { header: 'GOL. DARAH', width: 12 },
+          { header: 'BERAT BADAN (KG)', width: 14 },
+          { header: 'TINGGI BADAN (CM)', width: 14 },
+          { header: 'PENYAKIT PERNAH DIDERITA', width: 24 },
+          { header: 'KELAINAN JASMANI', width: 20 },
+        ],
+      },
+      {
+        title: 'IV. PENDIDIKAN SEBELUMNYA & PINDAHAN',
+        columns: [
+          { header: 'LULUSAN DARI (ASAL SEKOLAH)', width: 26 },
+          { header: 'TGL IJAZAH/STTB (YYYY-MM-DD)', width: 20 },
+          { header: 'NO. IJAZAH/STTB', width: 24, isText: true },
+          { header: 'NO. TRANSKRIP NILAI SMK', width: 24, isText: true },
+          { header: 'PINDAHAN DARI SEKOLAH', width: 24 },
+          { header: 'PINDAHAN DARI TINGKAT', width: 16 },
+          { header: 'DITERIMA TGL (PINDAHAN)', width: 18 },
+          { header: 'NO. SURAT KETERANGAN PINDAH', width: 22, isText: true },
+          { header: 'ALASAN PINDAH', width: 24 },
+        ],
+      },
+      {
+        title: 'V. ORANG TUA (AYAH & IBU)',
+        columns: [
+          { header: 'NAMA LENGKAP AYAH', width: 26 },
+          { header: 'PENDIDIKAN TERAKHIR AYAH', width: 18 },
+          { header: 'PEKERJAAN AYAH', width: 20 },
+          { header: 'ALAMAT AYAH', width: 28 },
+          { header: 'NAMA LENGKAP IBU', width: 26 },
+          { header: 'PENDIDIKAN TERAKHIR IBU', width: 18 },
+          { header: 'PEKERJAAN IBU', width: 20 },
+          { header: 'ALAMAT IBU', width: 28 },
+          { header: 'NO. HP ORANG TUA', width: 18, isText: true },
+        ],
+      },
+      {
+        title: 'VI. WALI & HOBI / KEGEMARAN',
+        columns: [
+          { header: 'NAMA LENGKAP WALI', width: 26 },
+          { header: 'HUBUNGAN KELUARGA WALI', width: 18 },
+          { header: 'PEKERJAAN WALI', width: 20 },
+          { header: 'ALAMAT WALI', width: 28 },
+          { header: 'HOBI: KESENIAN / OLAHRAGA', width: 24 },
+          { header: 'HOBI: ORGANISASI / LAIN-LAIN', width: 24 },
+        ],
+      },
+      {
+        title: 'VII. MENINGGALKAN SEKOLAH / LULUS & CATATAN',
+        columns: [
+          { header: 'TGL MENINGGALKAN SEKOLAH', width: 20 },
+          { header: 'ALASAN MENINGGALKAN SEKOLAH', width: 24 },
+          { header: 'TAMAT TGL / IJAZAH SMK', width: 18 },
+          { header: 'NO. IJAZAH SMK', width: 22, isText: true },
+          { header: 'MELANJUTKAN KE / BEKERJA DI', width: 26 },
+          { header: 'CATATAN KHUSUS', width: 28 },
+        ],
+      },
+      {
+        title: 'VIII. DOKUMEN KELENGKAPAN',
+        columns: [
+          { header: 'AKTA KELAHIRAN (Ya/Tidak)', width: 18 },
+          { header: 'KARTU KELUARGA (Ya/Tidak)', width: 18 },
+          { header: 'IJAZAH SMP (Ya/Tidak)', width: 16 },
+          { header: 'PAS FOTO (Ya/Tidak)', width: 16 },
+          { header: 'KIP / PKH (Ya/Tidak)', width: 16 },
+        ],
+      },
+      {
+        title: 'IX. PRAKTIK KERJA LAPANGAN (PKL)',
+        columns: [
+          { header: 'PKL - MITRA DUDI', width: 24 },
+          { header: 'PKL - ALAMAT MITRA', width: 26 },
+          { header: 'PKL - LAMA (BULAN)', width: 14 },
+          { header: 'PKL - NILAI / PREDIKAT', width: 16 },
+          { header: 'PKL - KETERANGAN', width: 22 },
+        ],
+      },
+      {
+        title: 'X. UKK & SERTIFIKASI KOMPETENSI',
+        columns: [
+          { header: 'UKK - BIDANG / SKEMA', width: 24 },
+          { header: 'UKK - PENERBIT / LSP', width: 22 },
+          { header: 'UKK - NO. SERTIFIKAT', width: 22, isText: true },
+          { header: 'UKK - TGL TERBIT', width: 16 },
+          { header: 'UKK - PREDIKAT', width: 16 },
+          { header: 'UKK - KETERANGAN', width: 22 },
+        ],
+      },
     ];
-    const dataRows = filteredStudents.map((s, idx) => [
-      idx + 1,
-      String(s.nipd ?? ''),
-      String(s.nisn ?? ''),
-      s.fullName || '',
-      s.birthPlace || '',
-      s.birthDate || '',
-      s.gender || '',
-      s.programKeahlian || '',
-      s.currentClass || '',
-      s.status || '',
-    ]);
 
-    const worksheet = XLSX.utils.aoa_to_sheet([headers, ...dataRows]);
+    const groupRow: string[] = [];
+    const headerRow: string[] = [];
+    const merges: XLSX.Range[] = [];
+    const colWidths: XLSX.ColInfo[] = [];
+    const textColIndices: number[] = [];
 
-    // Ensure NIPD and NISN stay formatted as text so leading zeros are preserved in Excel
-    dataRows.forEach((_, idx) => {
-      const rowNum = idx + 2;
-      const nipdCell = worksheet[`B${rowNum}`];
-      const nisnCell = worksheet[`C${rowNum}`];
-      if (nipdCell) {
-        nipdCell.t = 's';
-        nipdCell.z = '@';
-      }
-      if (nisnCell) {
-        nisnCell.t = 's';
-        nisnCell.z = '@';
+    let colCursor = 0;
+    sections.forEach((sec) => {
+      const startCol = colCursor;
+      sec.columns.forEach((col, i) => {
+        groupRow.push(i === 0 ? sec.title : '');
+        headerRow.push(col.header);
+        colWidths.push({ wch: col.width });
+        if (col.isText) textColIndices.push(colCursor);
+        colCursor += 1;
+      });
+      if (sec.columns.length > 1) {
+        merges.push({ s: { r: 0, c: startCol }, e: { r: 0, c: colCursor - 1 } });
       }
     });
 
-    worksheet['!cols'] = [
-      { wch: 6 },  // REG
-      { wch: 15 }, // NOMOR INDUK
-      { wch: 14 }, // NISN
-      { wch: 30 }, // NAMA LENGKAP
-      { wch: 18 }, // TEMPAT LAHIR
-      { wch: 14 }, // TGL LAHIR
-      { wch: 10 }, // GENDER
-      { wch: 28 }, // PROGRAM KEAHLIAN
-      { wch: 16 }, // KELAS
-      { wch: 12 }, // STATUS
+    const yesNo = (val?: boolean) => (val ? 'Ya' : 'Tidak');
+
+    const dataRows = filteredStudents.map((s, idx) => [
+      // I. IDENTITAS & PRIBADI
+      s.registrationNumber ?? idx + 1,
+      String(s.nipd ?? ''),
+      String(s.nisn ?? ''),
+      String(s.nik ?? ''),
+      String(s.noKk ?? ''),
+      s.status || '',
+      'SMK',
+      s.currentClass || '',
+      s.programKeahlian || '',
+      s.fase || '',
+      s.admissionDate || '',
+      s.admissionClass || '',
+      s.fullName || '',
+      '', // Nama Panggilan
+      s.gender || '',
+      s.birthPlace || '',
+      s.birthDate || '',
+      s.religion || '',
+      s.citizenship || '',
+      '', // Anak Ke
+      '', // Jml. Saudara Kandung
+      '', // Status Anak
+      '', // Bahasa Sehari-hari
+      // II. ALAMAT & KONTAK
+      s.address || '',
+      '', // RT/RW
+      '', // Desa/Kelurahan
+      '', // Kecamatan
+      '', // Kabupaten/Kota
+      '', // Provinsi
+      '', // Kode Pos
+      String(s.phone ?? ''),
+      '', // E-Mail Pribadi
+      s.livingWith || '',
+      '', // Jarak ke Sekolah
+      '', // Transportasi
+      // III. KESEHATAN
+      '', // Gol. Darah
+      '', // Berat Badan
+      '', // Tinggi Badan
+      '', // Penyakit Pernah Diderita
+      '', // Kelainan Jasmani
+      // IV. PENDIDIKAN SEBELUMNYA & PINDAHAN
+      s.prevSchool || '',
+      '', // Tgl Ijazah/STTB
+      '', // No. Ijazah/STTB
+      '', // No. Transkrip Nilai SMK
+      '', // Pindahan Dari Sekolah
+      '', // Pindahan Dari Tingkat
+      '', // Diterima Tgl (Pindahan)
+      '', // No. Surat Keterangan Pindah
+      '', // Alasan Pindah
+      // V. ORANG TUA (AYAH & IBU)
+      s.fatherName || '',
+      '', // Pendidikan Terakhir Ayah
+      s.parentJob || '',
+      s.parentAddress || '',
+      s.motherName || '',
+      '', // Pendidikan Terakhir Ibu
+      '', // Pekerjaan Ibu
+      '', // Alamat Ibu
+      String(s.parentPhone ?? ''),
+      // VI. WALI & HOBI / KEGEMARAN
+      '', // Nama Lengkap Wali
+      '', // Hubungan Keluarga Wali
+      '', // Pekerjaan Wali
+      '', // Alamat Wali
+      '', // Hobi: Kesenian / Olahraga
+      '', // Hobi: Organisasi / Lain-lain
+      // VII. MENINGGALKAN SEKOLAH / LULUS & CATATAN
+      '', // Tgl Meninggalkan Sekolah
+      '', // Alasan Meninggalkan Sekolah
+      '', // Tamat Tgl / Ijazah SMK
+      '', // No. Ijazah SMK
+      '', // Melanjutkan Ke / Bekerja Di
+      s.catatanKhusus || '',
+      // VIII. DOKUMEN KELENGKAPAN
+      yesNo(s.documents?.akta),
+      yesNo(s.documents?.kk),
+      yesNo(s.documents?.ijazahSmp),
+      yesNo(s.documents?.pasFoto),
+      yesNo(s.documents?.kipOrPkh),
+      // IX. PKL
+      '', // Mitra DUDI
+      '', // Alamat Mitra
+      '', // Lama (Bulan)
+      '', // Nilai / Predikat
+      '', // Keterangan
+      // X. UKK & SERTIFIKASI
+      '', // Bidang / Skema
+      '', // Penerbit / LSP
+      '', // No. Sertifikat
+      '', // Tgl Terbit
+      '', // Predikat
+      '', // Keterangan
+    ]);
+
+    const worksheet = XLSX.utils.aoa_to_sheet([groupRow, headerRow, ...dataRows]);
+    worksheet['!merges'] = merges;
+    worksheet['!cols'] = colWidths;
+    worksheet['!rows'] = [{ hpt: 24 }, { hpt: 30 }];
+    const lastColLetter = XLSX.utils.encode_col(headerRow.length - 1);
+    worksheet['!autofilter'] = { ref: `A2:${lastColLetter}2` };
+
+    // Ensure ID/code/phone columns stay formatted as text so leading zeros are preserved in Excel
+    dataRows.forEach((_, idx) => {
+      const r = idx + 2;
+      textColIndices.forEach((c) => {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        const cell = worksheet[ref];
+        if (cell) {
+          cell.t = 's';
+          cell.z = '@';
+        }
+      });
+    });
+
+    // Sheet 2: Riwayat Kesehatan Semesteran
+    const healthHeaders = [
+      'NO',
+      'NISN',
+      'NIPD',
+      'NAMA LENGKAP',
+      'KELAS',
+      'TAHUN PELAJARAN',
+      'SEMESTER',
+      'TINGGI BADAN (CM)',
+      'BERAT BADAN (KG)',
+      'PENDENGARAN',
+      'PENGLIHATAN',
+      'GIGI',
+      'LAINNYA',
     ];
+    const healthRows = filteredStudents.map((s, idx) => [
+      idx + 1,
+      String(s.nisn ?? ''),
+      String(s.nipd ?? ''),
+      s.fullName || '',
+      s.currentClass || '',
+      schoolSettings?.academicYear || '',
+      schoolSettings?.semester || '',
+      '',
+      '',
+      '',
+      '',
+      '',
+      '',
+    ]);
+    const healthSheet = XLSX.utils.aoa_to_sheet([healthHeaders, ...healthRows]);
+    healthSheet['!cols'] = [
+      { wch: 6 },
+      { wch: 15 },
+      { wch: 15 },
+      { wch: 30 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 12 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 16 },
+      { wch: 24 },
+    ];
+    healthSheet['!autofilter'] = { ref: 'A1:M1' };
+    healthRows.forEach((_, idx) => {
+      const r = idx + 1;
+      [1, 2].forEach((c) => {
+        const ref = XLSX.utils.encode_cell({ r, c });
+        const cell = healthSheet[ref];
+        if (cell) {
+          cell.t = 's';
+          cell.z = '@';
+        }
+      });
+    });
+
+    // Sheet 3: Petunjuk Pengisian
+    const guideRows = [
+      ['PETUNJUK PENGISIAN TEMPLATE DATA PESERTA DIDIK (BUKU INDUK)', ''],
+      ['', ''],
+      ['Bagian / Aturan', 'Keterangan / Contoh Pengisian'],
+      ['Header Baris 1 & 2', 'Jangan mengubah, menghapus, atau menggabungkan ulang judul kolom pada baris 1 dan 2.'],
+      ['Kolom ID & Nomor', 'NIPD, NISN, NIK, NO. KK, RT/RW, KODE POS, NO. HP, dan NO. IJAZAH/SERTIFIKAT sudah diformat Teks (@) agar angka nol di depan tidak hilang.'],
+      ['Format Tanggal', 'Gunakan format YYYY-MM-DD (contoh: 2010-05-14).'],
+      ['Jenis Kelamin', 'Isi L (Laki-laki) atau P (Perempuan).'],
+      ['Status Peserta Didik', 'Pilih salah satu: Aktif, Lulus, Mutasi Keluar, atau Dikeluarkan.'],
+      ['Fase (Kurikulum Merdeka)', 'Isi E (Kelas X) atau F (Kelas XI - XII).'],
+      ['Dokumen Kelengkapan', 'Isi Ya atau Tidak untuk Akta Kelahiran, KK, Ijazah SMP, Pas Foto, dan KIP/PKH.'],
+      ['Riwayat Kesehatan', 'Gunakan sheet "Riwayat Kesehatan" untuk mencatat pemeriksaan kesehatan per semester (TB, BB, Pendengaran, Penglihatan, Gigi, Lainnya).'],
+      ['Data Orang Tua, Wali & Hobi', 'Bagian V dan VI mencakup data Ayah, Ibu, Wali, serta Hobi (Kesenian/Olahraga & Organisasi/Lain-lain).'],
+      ['PKL & UKK', 'Bagian IX dan X mencakup pengalaman Praktik Kerja Lapangan (PKL) serta Uji Kompetensi Keahlian (UKK) / Sertifikasi.'],
+    ];
+    const guideSheet = XLSX.utils.aoa_to_sheet(guideRows);
+    guideSheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+    guideSheet['!cols'] = [{ wch: 30 }, { wch: 92 }];
 
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Data Peserta Didik');
+    XLSX.utils.book_append_sheet(workbook, healthSheet, 'Riwayat Kesehatan');
+    XLSX.utils.book_append_sheet(workbook, guideSheet, 'Petunjuk Pengisian');
 
     const schoolName = (schoolSettings?.name || 'SMKN_DANDER').replace(/[^a-zA-Z0-9_-]/g, '_');
     const dateStr = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(workbook, `Data_Peserta_Didik_${schoolName}_${dateStr}.xlsx`);
+    XLSX.writeFile(workbook, `Template_Data_Peserta_Didik_${schoolName}_${dateStr}.xlsx`);
   };
 
   const handleAddSubmit = (e: React.FormEvent) => {
@@ -1033,15 +1341,15 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               </button>
             )}
 
-            {/* Export Excel */}
+            {/* Template & Export Excel */}
             <button
               type="button"
               onClick={handleExportExcel}
-              title="Export data peserta didik ke format Excel (.xlsx)"
+              title="Download template & export data lengkap peserta didik (.xlsx)"
               className="px-3 py-1.5 border border-emerald-500 text-emerald-700 hover:bg-emerald-50/50 rounded-lg font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-2xs"
             >
               <span>📥</span>
-              <span>Export Excel (.xlsx)</span>
+              <span>Template Excel (.xlsx)</span>
             </button>
 
             {/* Import Dapodik */}

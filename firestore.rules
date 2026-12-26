@@ -1,0 +1,390 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // =========================================================================
+    // GLOBAL DEFAULT-DENY SAFETY NET
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // PRIMITIVE HELPERS
+    // =========================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDatasetKey(key) {
+      return key is string &&
+        key.size() >= 1 &&
+        key.size() <= 64 &&
+        key.matches('^[a-zA-Z0-9_\\-]+$') &&
+        key in [
+          'students',
+          'programs',
+          'mataPelajaran',
+          'tujuanPembelajaran',
+          'studentGrades',
+          'pkl',
+          'ukk',
+          'mutasi',
+          'kelulusan',
+          'lulusMassal',
+          'arsipAlumni',
+          'tracerAlumni',
+          'inspections',
+          'userProfile',
+          'auditLogs',
+          'rbacUsers'
+        ];
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email.lower() == 'msulistiawan30@admin.smk.belajar.id';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email.lower() == 'msulistiawan30@admin.smk.belajar.id' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt']) &&
+        data.uid is string && data.uid == adminId && isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 150)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSchoolClass(data, classId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'gradeLevel',
+          'programKeahlian',
+          'fase',
+          'homeroomTeacher',
+          'homeroomNip',
+          'studentCount',
+          'room',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'name',
+          'gradeLevel',
+          'programKeahlian',
+          'fase',
+          'homeroomTeacher',
+          'homeroomNip',
+          'studentCount',
+          'room',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string && data.id == classId && isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.gradeLevel is string && data.gradeLevel in ['X', 'XI', 'XII'] &&
+        data.programKeahlian is string && data.programKeahlian.size() >= 1 && data.programKeahlian.size() <= 150 &&
+        data.fase is string && data.fase in ['E', 'F'] &&
+        data.homeroomTeacher is string && data.homeroomTeacher.size() >= 1 && data.homeroomTeacher.size() <= 150 &&
+        data.homeroomNip is string && data.homeroomNip.size() >= 1 && data.homeroomNip.size() <= 80 &&
+        data.studentCount is int && data.studentCount >= 0 && data.studentCount <= 1000 &&
+        data.room is string && data.room.size() >= 1 && data.room.size() <= 100 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSchoolSettings(data, settingId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'npsn',
+          'nss',
+          'principalName',
+          'principalNip',
+          'administrationHead',
+          'administrationNip',
+          'activeAcademicYear',
+          'activeSemester',
+          'activeJenjang',
+          'curriculum',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'name',
+          'npsn',
+          'nss',
+          'principalName',
+          'principalNip',
+          'administrationHead',
+          'administrationNip',
+          'activeAcademicYear',
+          'activeSemester',
+          'activeJenjang',
+          'curriculum',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.id is string && data.id == settingId && isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 180 &&
+        data.npsn is string && data.npsn.size() <= 40 &&
+        data.nss is string && data.nss.size() <= 40 &&
+        data.principalName is string && data.principalName.size() <= 150 &&
+        data.principalNip is string && data.principalNip.size() <= 80 &&
+        data.administrationHead is string && data.administrationHead.size() <= 150 &&
+        data.administrationNip is string && data.administrationNip.size() <= 80 &&
+        data.activeAcademicYear is string && data.activeAcademicYear.size() >= 4 && data.activeAcademicYear.size() <= 40 &&
+        data.activeSemester is string && data.activeSemester in ['1 (Ganjil)', '2 (Genap)'] &&
+        data.activeJenjang is string && data.activeJenjang in ['SMK', 'SMA', 'MA', 'SMP', 'MTs', 'SD'] &&
+        data.curriculum is string && data.curriculum.size() <= 120 &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppDataset(data, datasetKey) {
+      return data.keys().hasAll([
+          'datasetKey',
+          'storageType',
+          'chunkCount',
+          'itemCount',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'datasetKey',
+          'storageType',
+          'chunkCount',
+          'itemCount',
+          'updatedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.datasetKey is string && data.datasetKey == datasetKey && isValidDatasetKey(data.datasetKey) &&
+        data.storageType is string && data.storageType in ['list', 'map', 'object'] &&
+        data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 200 &&
+        data.itemCount is int && data.itemCount >= 0 && data.itemCount <= 50000 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppDatasetChunk(data, datasetKey) {
+      return data.keys().hasAll(['chunkIndex', 'datasetKey', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['chunkIndex', 'datasetKey', 'items', 'data', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 200 &&
+        data.datasetKey is string && data.datasetKey == datasetKey && isValidDatasetKey(data.datasetKey) &&
+        (
+          ('items' in data && !('data' in data) && data.items is list && data.items.size() <= 250) ||
+          ('data' in data && !('items' in data) && data.data is map && data.data.keys().size() <= 250)
+        ) &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION: /admins/{adminId}
+    // =========================================================================
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && (
+        request.auth.uid == adminId || isBootstrappedAdmin()
+      );
+      allow list: if false;
+      allow create: if isBootstrappedAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminUser(incoming(), adminId) &&
+        incoming().createdAt == request.time;
+      allow update: if isBootstrappedAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminUser(incoming(), adminId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+      allow delete: if isBootstrappedAdmin() &&
+        isValidId(adminId) &&
+        adminId != request.auth.uid;
+    }
+
+    // =========================================================================
+    // COLLECTION: /schoolClasses/{classId}
+    // =========================================================================
+    match /schoolClasses/{classId} {
+      allow get: if isVerifiedUser() && isValidId(classId) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isValidSchoolClass(incoming(), classId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(classId) &&
+        isValidSchoolClass(incoming(), classId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'gradeLevel',
+          'programKeahlian',
+          'fase',
+          'homeroomTeacher',
+          'homeroomNip',
+          'studentCount',
+          'room',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(classId) && isAdmin();
+    }
+
+    // =========================================================================
+    // COLLECTION: /schoolSettings/{settingId}
+    // =========================================================================
+    match /schoolSettings/{settingId} {
+      allow get: if isVerifiedUser() && isValidId(settingId) && isAdmin();
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidSchoolSettings(incoming(), settingId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        isValidSchoolSettings(incoming(), settingId) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'npsn',
+          'nss',
+          'principalName',
+          'principalNip',
+          'administrationHead',
+          'administrationNip',
+          'activeAcademicYear',
+          'activeSemester',
+          'activeJenjang',
+          'curriculum',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // COLLECTION: /appDatasets/{datasetKey}
+    // Full application data manifests (students, grades, PKL, UKK, mutasi, etc.)
+    // =========================================================================
+    match /appDatasets/{datasetKey} {
+      allow get: if isVerifiedUser() && isValidDatasetKey(datasetKey) && isAdmin();
+      allow list: if isVerifiedUser() && isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidDatasetKey(datasetKey) &&
+        isValidAppDataset(incoming(), datasetKey) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+      allow update: if isVerifiedUser() &&
+        isValidDatasetKey(datasetKey) &&
+        isValidAppDataset(incoming(), datasetKey) &&
+        incoming().datasetKey == existing().datasetKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'storageType',
+          'chunkCount',
+          'itemCount',
+          'updatedBy',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isVerifiedUser() && isValidDatasetKey(datasetKey) && isAdmin();
+
+      // =======================================================================
+      // SUBCOLLECTION: /appDatasets/{datasetKey}/chunks/{chunkId}
+      // Master Gate enforces parent manifest existsAfter (on create/update) or exists
+      // =======================================================================
+      match /chunks/{chunkId} {
+        allow get: if isVerifiedUser() &&
+          isValidDatasetKey(datasetKey) &&
+          isValidId(chunkId) &&
+          isAdmin() &&
+          exists(/databases/$(database)/documents/appDatasets/$(datasetKey));
+        allow list: if isVerifiedUser() &&
+          isValidDatasetKey(datasetKey) &&
+          resource.data.datasetKey == datasetKey &&
+          isAdmin();
+        allow create: if isVerifiedUser() &&
+          isValidDatasetKey(datasetKey) &&
+          isValidId(chunkId) &&
+          isValidAppDatasetChunk(incoming(), datasetKey) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isAdmin() &&
+          existsAfter(/databases/$(database)/documents/appDatasets/$(datasetKey));
+        allow update: if isVerifiedUser() &&
+          isValidDatasetKey(datasetKey) &&
+          isValidId(chunkId) &&
+          isValidAppDatasetChunk(incoming(), datasetKey) &&
+          incoming().datasetKey == existing().datasetKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'chunkIndex',
+            'items',
+            'data',
+            'updatedBy',
+            'updatedAt'
+          ]) &&
+          isAdmin() &&
+          existsAfter(/databases/$(database)/documents/appDatasets/$(datasetKey));
+        allow delete: if isVerifiedUser() &&
+          isValidDatasetKey(datasetKey) &&
+          isValidId(chunkId) &&
+          isAdmin();
+      }
+    }
+  }
+}

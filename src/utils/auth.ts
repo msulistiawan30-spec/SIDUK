@@ -260,3 +260,24 @@ export async function authenticateUser(
     roleLabel,
   };
 }
+
+export const SECURITY_CREDENTIAL_STORAGE_KEY = 'siduk_danger_zone_security_credential_v1';
+
+export function loadSecurityCredential(): PasswordCredential | null {
+  try {
+    const raw = localStorage.getItem(SECURITY_CREDENTIAL_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PasswordCredential>;
+    if (typeof parsed.salt === 'string' && typeof parsed.hash === 'string' && parsed.salt && parsed.hash) {
+      return { salt: parsed.salt, hash: parsed.hash };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
+export function saveSecurityCredential(credential: PasswordCredential): void {
+  localStorage.setItem(SECURITY_CREDENTIAL_STORAGE_KEY, JSON.stringify(credential));
+}
+

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import {
   Shield,
   Users,
@@ -712,12 +713,18 @@ export const RBACView: React.FC<RBACViewProps> = ({
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [deleteUserTarget, setDeleteUserTarget] = useState<UserAccount | null>(null);
 
+  const didMountUsersRef = useRef(false);
   useEffect(() => {
     try {
       localStorage.setItem(RBAC_USERS_STORAGE_KEY, JSON.stringify(userList));
     } catch {
       // Ignore storage write errors
     }
+    if (!didMountUsersRef.current) {
+      didMountUsersRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('rbacUsers', () => userList);
   }, [userList]);
 
   // Form for New User

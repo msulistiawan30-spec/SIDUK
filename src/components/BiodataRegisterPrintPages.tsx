@@ -7,6 +7,9 @@ interface BiodataRegisterPrintPagesProps {
   index: number;
   includeRaporPage?: boolean;
   schoolName?: string;
+  showSection?: 'all' | 'biodata' | 'page1' | 'page2' | 'rapor';
+  onClickFotoMasuk?: () => void;
+  onClickFotoTamat?: () => void;
 }
 
 const MONTHS_ID = [
@@ -124,7 +127,13 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
   index,
   includeRaporPage = false,
   schoolName = 'SMKN DANDER',
+  showSection = 'all',
+  onClickFotoMasuk,
+  onClickFotoTamat,
 }) => {
+  const showPage1 = showSection === 'all' || showSection === 'biodata' || showSection === 'page1';
+  const showPage2 = showSection === 'all' || showSection === 'biodata' || showSection === 'page2';
+  const showRapor = showSection === 'rapor' || (showSection === 'all' && includeRaporPage);
   const ext = student as Student & Record<string, any>;
   const noUrut = getOfficialNomorUrut(student, index + 1);
   const defaultNickname =
@@ -148,6 +157,7 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
       {/* =====================================================================
           HALAMAN 1: IV. LEMBAR BUKU INDUK REGISTER (BAGIAN A s/d D AYAH KANDUNG)
           ===================================================================== */}
+      {showPage1 && (
       <div className="page-sheet bg-white text-black border border-slate-300 px-10 py-8 shadow-xl font-sans print:border-none print:shadow-none">
         {/* Top Title + No. Urut Box */}
         <div className="relative flex items-start justify-center mb-2">
@@ -179,7 +189,13 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
 
           <div className="relative">
             {/* Pas Foto 3 x 4 Box (Top Right inside Section A) */}
-            <div className="absolute right-0 top-0.5 w-[90px] h-[112px] border border-black bg-white flex items-center justify-center overflow-hidden text-center">
+            <div
+              onClick={onClickFotoMasuk}
+              title={onClickFotoMasuk ? 'Klik untuk upload atau ganti Foto Awal Masuk' : undefined}
+              className={`absolute right-0 top-0.5 w-[90px] h-[112px] border border-black bg-white flex items-center justify-center overflow-hidden text-center ${
+                onClickFotoMasuk ? 'cursor-pointer group hover:border-cyan-600 transition print:cursor-default' : ''
+              }`}
+            >
               {student.photoUrl ? (
                 <img
                   src={student.photoUrl}
@@ -190,6 +206,11 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
                 <div className="text-[9.5px] leading-tight text-black">
                   <div>pas foto</div>
                   <div>3 x 4</div>
+                </div>
+              )}
+              {onClickFotoMasuk && (
+                <div className="no-print absolute inset-x-0 bottom-0 bg-cyan-700/85 text-white text-[8px] font-bold py-0.5 opacity-0 group-hover:opacity-100 transition">
+                  Upload Foto
                 </div>
               )}
             </div>
@@ -316,10 +337,12 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
           />
         </div>
       </div>
+      )}
 
       {/* =====================================================================
           HALAMAN 2: LANJUTAN AYAH (h, i), IBU (23), WALI (F), PERKEMBANGAN (G), SELESAI (H)
           ===================================================================== */}
+      {showPage2 && (
       <div className="page-sheet bg-white text-black border border-slate-300 px-10 py-8 shadow-xl font-sans print:border-none print:shadow-none">
         {/* Continuation of 22 Ayah Kandung & 23 Ibu Kandung */}
         <div className="mb-3">
@@ -384,7 +407,13 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
 
           <div className="relative">
             {/* Pas Foto 3x4 (Akhir Pendidikan / Tamat) */}
-            <div className="absolute right-0 top-0.5 w-[90px] h-[112px] border border-black bg-white flex items-center justify-center overflow-hidden text-center">
+            <div
+              onClick={onClickFotoTamat}
+              title={onClickFotoTamat ? 'Klik untuk upload atau ganti Foto Tamat Belajar' : undefined}
+              className={`absolute right-0 top-0.5 w-[90px] h-[112px] border border-black bg-white flex items-center justify-center overflow-hidden text-center ${
+                onClickFotoTamat ? 'cursor-pointer group hover:border-teal-600 transition print:cursor-default' : ''
+              }`}
+            >
               {student.photoUrlTamat ? (
                 <img
                   src={student.photoUrlTamat}
@@ -395,6 +424,11 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
                 <div className="text-[9.5px] leading-tight text-black">
                   <div>pas foto</div>
                   <div>3 x 4</div>
+                </div>
+              )}
+              {onClickFotoTamat && (
+                <div className="no-print absolute inset-x-0 bottom-0 bg-teal-700/85 text-white text-[8px] font-bold py-0.5 opacity-0 group-hover:opacity-100 transition">
+                  Upload Foto
                 </div>
               )}
             </div>
@@ -445,11 +479,12 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
           <RegisterRow label="c. Penghasilan" value={val(ext.workIncome)} />
         </div>
       </div>
+      )}
 
       {/* =====================================================================
           HALAMAN 3 (OPSIONAL): RAPOR NILAI SAAT PILIH "BUKU INDUK LENGKAP (+ RAPOR)"
           ===================================================================== */}
-      {includeRaporPage && (
+      {showRapor && (
         <div className="page-sheet bg-white text-black border border-slate-300 px-10 py-8 shadow-xl font-sans flex flex-col justify-between print:border-none print:shadow-none">
           <div>
             <div className="text-center border-b-2 border-black pb-2 mb-4">

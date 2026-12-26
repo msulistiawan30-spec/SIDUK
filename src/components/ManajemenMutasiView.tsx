@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { scheduleDatasetCloudSync } from '../services/firebase';
 import { Student, SchoolSettings } from '../types';
 import {
   ArrowLeftRight,
@@ -110,6 +111,7 @@ export const ManajemenMutasiView: React.FC<ManajemenMutasiViewProps> = ({
     return DEFAULT_MUTASI_LIST;
   });
 
+  const didMountMutasiRef = useRef(false);
   // Save to localStorage
   useEffect(() => {
     try {
@@ -117,6 +119,11 @@ export const ManajemenMutasiView: React.FC<ManajemenMutasiViewProps> = ({
     } catch {
       // ignore
     }
+    if (!didMountMutasiRef.current) {
+      didMountMutasiRef.current = true;
+      return;
+    }
+    scheduleDatasetCloudSync('mutasi', () => mutasiRecords);
   }, [mutasiRecords]);
 
   // Alert & Notification Banner

@@ -33,6 +33,10 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldAlert,
+  Cloud,
+  CloudOff,
+  RefreshCw,
+  LogOut,
 } from 'lucide-react';
 
 export interface ClassManagementViewProps {
@@ -46,7 +50,14 @@ export interface ClassManagementViewProps {
   onOpenStudent: (student: Student) => void;
   onNavigate: (menuKey: string) => void;
   onAddStudent?: (student: Omit<Student, 'id'>) => void;
-  onUpdateClasses?: (classes: SchoolClass[]) => void;
+  onUpdateClasses?: (classes: SchoolClass[], changedClass?: SchoolClass) => boolean | void;
+  cloudUserEmail?: string | null;
+  isCloudSyncing?: boolean;
+  cloudSyncNotice?: { type: 'success' | 'error' | 'info'; text: string } | null;
+  onConnectCloud?: () => void;
+  onDisconnectCloud?: () => void;
+  onPushClassesToCloud?: () => void;
+  onPullClassesFromCloud?: () => void;
 }
 
 export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
@@ -61,6 +72,13 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
   onNavigate,
   onAddStudent,
   onUpdateClasses,
+  cloudUserEmail,
+  isCloudSyncing = false,
+  cloudSyncNotice,
+  onConnectCloud,
+  onDisconnectCloud,
+  onPushClassesToCloud,
+  onPullClassesFromCloud,
 }) => {
   // Local state for classes list so adding/editing updates immediately
   const [classList, setClassList] = useState<SchoolClass[]>(propClasses);
@@ -89,6 +107,7 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
   const [classToEdit, setClassToEdit] = useState<SchoolClass | null>(null);
   const [isProtectionModalOpen, setIsProtectionModalOpen] = useState(false);
   const [protectedClassTarget, setProtectedClassTarget] = useState<SchoolClass | null>(null);
+  const [classNotice, setClassNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   // Add Class Form State
   const [newClassName, setNewClassName] = useState('');
@@ -193,11 +212,18 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
     return filteredClassStudents.slice(start, start + studentEntriesPerPage);
   }, [filteredClassStudents, studentCurrentPage, studentEntriesPerPage]);
 
+  const showClassNotice = (type: 'success' | 'error', text: string) => {
+    setClassNotice({ type, text });
+    window.setTimeout(() => {
+      setClassNotice((prev) => (prev?.text === text ? null : prev));
+    }, 4500);
+  };
+
   // Handlers for Add Class
   const handleCreateClass = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClassName.trim()) {
-      alert('Nama kelas wajib diisi!');
+      showClassNotice('error', 'Nama kelas wajib diisi.');
       return;
     }
     const newClass: SchoolClass = {
@@ -213,11 +239,18 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
     };
     const updated = [newClass, ...classList];
     setClassList(updated);
-    if (onUpdateClasses) onUpdateClasses(updated);
+    const saved = onUpdateClasses ? onUpdateClasses(updated, newClass) : true;
     setIsAddClassModalOpen(false);
     setNewClassName('');
     setNewClassHomeroom('');
-    alert(`Kelas ${newClass.name} berhasil ditambahkan!`);
+    if (saved === false) {
+      showClassNotice(
+        'error',
+        `Kelas ${newClass.name} tampil sementara, namun gagal tersimpan ke penyimpanan browser (memori penuh atau diblokir).`
+      );
+    } else {
+      showClassNotice('success', `Kelas ${newClass.name} berhasil ditambahkan dan disimpan.`);
+    }
   };
 
   // Handlers for Edit Class
@@ -236,12 +269,22 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
     };
     const updated = classList.map((c) => (c.id === normalized.id ? normalized : c));
     setClassList(updated);
-    if (onUpdateClasses) onUpdateClasses(updated);
+    const saved = onUpdateClasses ? onUpdateClasses(updated, normalized) : true;
     if (selectedClass && selectedClass.id === normalized.id) {
       setSelectedClass(normalized);
     }
     setIsEditClassModalOpen(false);
-    alert(`Data kelas ${normalized.name} berhasil diperbarui!`);
+    if (saved === false) {
+      showClassNotice(
+        'error',
+        `Perubahan wali kelas ${normalized.name} gagal disimpan ke penyimpanan browser (memori penuh atau diblokir). Data bisa hilang saat keluar aplikasi.`
+      );
+    } else {
+      showClassNotice(
+        'success',
+        `Data kelas & wali kelas ${normalized.name} (${normalized.homeroomTeacher}) berhasil disimpan.`
+      );
+    }
   };
 
   // Handlers for Protection Modal
@@ -1244,6 +1287,123 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
         </div>
       </div>
 
+      {/* Cloud Sync Panel (Firestore) */}
+      {(onConnectCloud || onPushClassesToCloud) && (
+        <div
+          className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs ${
+            cloudUserEmail
+              ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+              : 'bg-sky-50/70 border-sky-200 text-sky-900'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {cloudUserEmail ? (
+              <Cloud className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : (
+              <CloudOff className="w-4 h-4 text-sky-600 shrink-0" />
+            )}
+            <div>
+              {cloudUserEmail ? (
+                <p className="font-semibold">
+                  Sinkron Cloud Aktif:{' '}
+                  <span className="font-bold text-emerald-800">{cloudUserEmail}</span>
+                </p>
+              ) : (
+                <p className="font-semibold">
+                  Data wali kelas saat ini tersimpan di browser lokal. Hubungkan akun Google agar
+                  tersimpan di Cloud &amp; sinkron di semua perangkat.
+                </p>
+              )}
+              {cloudSyncNotice && (
+                <p
+                  className={`mt-0.5 text-[11px] font-medium ${
+                    cloudSyncNotice.type === 'error'
+                      ? 'text-rose-700'
+                      : cloudSyncNotice.type === 'success'
+                      ? 'text-emerald-700'
+                      : 'text-sky-700'
+                  }`}
+                >
+                  {cloudSyncNotice.text}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {!cloudUserEmail ? (
+              <button
+                type="button"
+                disabled={isCloudSyncing}
+                onClick={onConnectCloud}
+                className="px-3 py-1.5 bg-[#008ba3] hover:bg-[#007a91] disabled:opacity-60 text-white font-bold rounded-lg text-[11px] flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                {isCloudSyncing ? 'Menghubungkan...' : 'Hubungkan Google (Cloud)'}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={isCloudSyncing}
+                  onClick={onPushClassesToCloud}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold rounded-lg text-[11px] flex items-center gap-1.5 cursor-pointer transition shadow-2xs"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {isCloudSyncing ? 'Menyimpan...' : 'Simpan Semua ke Cloud'}
+                </button>
+                <button
+                  type="button"
+                  disabled={isCloudSyncing}
+                  onClick={onPullClassesFromCloud}
+                  className="px-3 py-1.5 bg-white hover:bg-slate-50 disabled:opacity-60 border border-slate-300 text-slate-700 font-bold rounded-lg text-[11px] flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isCloudSyncing ? 'animate-spin' : ''}`} />
+                  Muat dari Cloud
+                </button>
+                <button
+                  type="button"
+                  disabled={isCloudSyncing}
+                  onClick={onDisconnectCloud}
+                  title="Putuskan koneksi Google Cloud"
+                  className="px-2.5 py-1.5 bg-white hover:bg-rose-50 disabled:opacity-60 border border-rose-200 text-rose-600 font-bold rounded-lg text-[11px] flex items-center gap-1 cursor-pointer transition"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Putuskan
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Save Status Notification */}
+      {classNotice && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-3 ${
+            classNotice.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {classNotice.type === 'error' ? (
+              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            ) : (
+              <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+            )}
+            <span>{classNotice.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setClassNotice(null)}
+            className="text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Main Table Card (Persis Gambar 1) */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
         {/* Card Header & Action Buttons */}
@@ -1695,7 +1855,11 @@ export const ClassManagementView: React.FC<ClassManagementViewProps> = ({
                 </label>
                 <input
                   type="text"
-                  value={classToEdit.homeroomTeacher}
+                  value={
+                    classToEdit.homeroomTeacher?.toLowerCase().includes('belum ditentukan')
+                      ? ''
+                      : classToEdit.homeroomTeacher
+                  }
                   onChange={(e) => setClassToEdit({ ...classToEdit, homeroomTeacher: e.target.value })}
                   placeholder="Contoh: Budi Santoso, S.Pd."
                   className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800"

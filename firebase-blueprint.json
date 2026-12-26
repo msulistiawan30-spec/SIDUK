@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator account registered for managing SIDUK cloud data.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200,
+          "description": "Verified Google email address."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Administrator display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "School class (rombongan belajar) and assigned homeroom teacher (wali kelas).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique class document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Class name (e.g., X DKV)."
+        },
+        "gradeLevel": {
+          "type": "string",
+          "enum": ["X", "XI", "XII"],
+          "description": "Grade level."
+        },
+        "programKeahlian": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Vocational program name."
+        },
+        "fase": {
+          "type": "string",
+          "enum": ["E", "F"],
+          "description": "Kurikulum Merdeka phase."
+        },
+        "homeroomTeacher": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Assigned homeroom teacher full name and academic titles."
+        },
+        "homeroomNip": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Assigned homeroom teacher NIP or '-'."
+        },
+        "studentCount": {
+          "type": "integer",
+          "description": "Cached number of students in this class (0..1000)."
+        },
+        "room": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Classroom label."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last updated this class."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "gradeLevel",
+        "programKeahlian",
+        "fase",
+        "homeroomTeacher",
+        "homeroomNip",
+        "studentCount",
+        "room",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SchoolSettingsDoc": {
+      "title": "SchoolSettingsDoc",
+      "description": "Core school profile and active academic year settings synced across devices (no base64 media).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document identifier (typically 'main')."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Official school name."
+        },
+        "npsn": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "National School Identification Number."
+        },
+        "nss": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "School Statistic Number."
+        },
+        "principalName": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Principal full name with titles."
+        },
+        "principalNip": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Principal NIP."
+        },
+        "administrationHead": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Head of administration name with titles."
+        },
+        "administrationNip": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Head of administration NIP."
+        },
+        "activeAcademicYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "description": "Active academic year (e.g., 2026/2027)."
+        },
+        "activeSemester": {
+          "type": "string",
+          "enum": ["1 (Ganjil)", "2 (Genap)"],
+          "description": "Active semester."
+        },
+        "activeJenjang": {
+          "type": "string",
+          "enum": ["SMK", "SMA", "MA", "SMP", "MTs", "SD"],
+          "description": "School level."
+        },
+        "curriculum": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Active curriculum name."
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin owner."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "npsn",
+        "nss",
+        "principalName",
+        "principalNip",
+        "administrationHead",
+        "administrationNip",
+        "activeAcademicYear",
+        "activeSemester",
+        "activeJenjang",
+        "curriculum",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppDataset": {
+      "title": "AppDataset",
+      "description": "Manifest metadata for each synced SIDUK module dataset (students, grades, PKL, UKK, mutasi, alumni, RBAC, etc.).",
+      "type": "object",
+      "properties": {
+        "datasetKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Logical dataset identifier matching allowlisted SIDUK storage modules."
+        },
+        "storageType": {
+          "type": "string",
+          "enum": ["list", "map", "object"],
+          "description": "Native Firestore data layout used in chunks."
+        },
+        "chunkCount": {
+          "type": "integer",
+          "description": "Number of chunk documents stored under this dataset (0..200)."
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Total records or map entries represented by this dataset."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last updated this dataset."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "datasetKey",
+        "storageType",
+        "chunkCount",
+        "itemCount",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppDatasetChunk": {
+      "title": "AppDatasetChunk",
+      "description": "Quota-efficient chunk containing native Firestore list or map records for a parent AppDataset (no base64 blobs).",
+      "type": "object",
+      "properties": {
+        "chunkIndex": {
+          "type": "integer",
+          "description": "Zero-based index of the chunk (0..200)."
+        },
+        "datasetKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent dataset identifier."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded native list of records (<= 250 items per chunk) when storageType is 'list'."
+        },
+        "data": {
+          "type": "object",
+          "description": "Native map payload when storageType is 'map' or 'object'."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last wrote this chunk."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["chunkIndex", "datasetKey", "updatedBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "AdminUser" },
+      "description": "Registry of trusted verified administrators."
+    },
+    "/schoolClasses/{classId}": {
+      "schema": { "$ref": "SchoolClass" },
+      "description": "School class roster and homeroom teacher assignments (wali kelas)."
+    },
+    "/schoolSettings/{settingId}": {
+      "schema": { "$ref": "SchoolSettingsDoc" },
+      "description": "Global school settings and active academic year/semester."
+    },
+    "/appDatasets/{datasetKey}": {
+      "schema": { "$ref": "AppDataset" },
+      "description": "Manifest metadata for full SIDUK application dataset synchronization."
+    },
+    "/appDatasets/{datasetKey}/chunks/{chunkId}": {
+      "schema": { "$ref": "AppDatasetChunk" },
+      "description": "Native chunked records for each SIDUK dataset, gated by parent AppDataset existence and admin privilege."
+    }
+  }
+}

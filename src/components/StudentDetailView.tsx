@@ -22,6 +22,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { BukuIndukPreviewModal } from './BukuIndukPreviewModal';
+import { BiodataRegisterPrintPages } from './BiodataRegisterPrintPages';
 
 interface StudentDetailViewProps {
   student: Student;
@@ -390,213 +391,23 @@ export const StudentDetailView: React.FC<StudentDetailViewProps> = ({
         </button>
       </div>
 
-      {/* TAB 1: LEMBAR BIODATA FISIK (Matching image_800e7e30.png & image_8a1d57af.png) */}
+      {/* TAB 1: LEMBAR BIODATA FISIK (Sama persis dengan Cetak Laporan Induk) */}
       {activeTab === 'biodata' && (
-        <div className="w-full flex justify-center pb-12 print:pb-0">
-          <div className="w-full max-w-4xl bg-white text-slate-900 border border-slate-300 p-8 shadow-md text-[11px] leading-relaxed rounded-xl space-y-6">
-            {/* Header Lembar 1 */}
-            <div className="text-center border-b-2 border-slate-900 pb-2 mb-4">
-              <h2 className="text-sm font-black uppercase tracking-wider text-slate-950">
-                KETERANGAN DIRI PESERTA DIDIK
-              </h2>
-              <p className="text-[10px] font-bold uppercase text-slate-700">
-                KURIKULUM MERDEKA - {schoolSettings.name || 'SMKN DANDER'}
-              </p>
-            </div>
-
-            <div className="flex justify-between items-start text-[10.5px]">
-              <div>
-                <div>Fase / Semester : <strong>{student.fase || 'E'} / 1 (Satu)</strong></div>
-                <div>NIS (NIPD) : <strong>{student.nipd}</strong></div>
-                <div>NISN : <strong>{student.nisn}</strong></div>
-              </div>
-              <div className="border border-slate-800 px-3 py-1 font-bold text-xs uppercase">
-                Lembar ke : 1
-              </div>
-            </div>
-
-            <div className="relative">
-              {/* Photo Box */}
-              <div
-                onClick={() => {
-                  setFotoUploadError(null);
-                  setIsFotoMasukOpen(true);
-                }}
-                title="Klik untuk upload atau ganti Foto Awal Masuk dari HP / PC"
-                className="absolute right-0 top-0 w-28 h-36 border border-slate-400 p-1 bg-slate-50 text-center flex flex-col justify-between items-center shadow-2xs cursor-pointer group hover:border-cyan-600 transition"
-              >
-                <div className="relative w-20 h-24 bg-slate-200 overflow-hidden mt-1 border border-slate-300 flex items-center justify-center">
-                  {student.photoUrl ? (
-                    <img src={student.photoUrl} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-xl font-bold text-slate-400">{student.fullName.charAt(0)}</span>
-                  )}
-                  <div className="no-print absolute inset-x-0 bottom-0 bg-cyan-700/85 text-white text-[8px] font-bold py-0.5 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-1">
-                    <Upload className="w-2.5 h-2.5" /> Upload
-                  </div>
-                </div>
-                <span className="text-[7px] uppercase font-bold text-slate-500 leading-tight">
-                  Cap tiga jari tengah tangan kiri &amp; tanda tangan di atas pas photo
-                </span>
-              </div>
-
-              {/* Biodata list */}
-              <div className="pr-32 space-y-3">
-                <div>
-                  <h4 className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-[11px] uppercase">
-                    A. KETERANGAN DIRI PESERTA DIDIK
-                  </h4>
-                  <table className="w-full">
-                    <tbody>
-                      <tr><td className="w-44 font-semibold text-slate-600">1. Nama Peserta Didik</td><td className="w-3">:</td><td className="font-bold uppercase">{student.fullName}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">2. Jenis Kelamin</td><td>:</td><td>{student.gender === 'L' ? 'Laki-laki' : 'Perempuan'}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">3. Tempat, Tanggal Lahir</td><td>:</td><td>{student.birthPlace}, {student.birthDate}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">4. Agama / Kewarganegaraan</td><td>:</td><td>{student.religion} / {student.citizenship || 'WNI'}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">5. NIK / No. KK</td><td>:</td><td className="font-mono">{student.nik} / {student.noKk}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">6. Bahasa Sehari-hari</td><td>:</td><td>Bahasa Indonesia</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <div>
-                  <h4 className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-[11px] uppercase">
-                    B. KETERANGAN TEMPAT TINGGAL
-                  </h4>
-                  <table className="w-full">
-                    <tbody>
-                      <tr><td className="w-44 font-semibold text-slate-600">7. Alamat Lengkap</td><td className="w-3">:</td><td>{student.address}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">8. Nomor Telepon / HP</td><td>:</td><td className="font-mono">{student.phone}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">9. Tinggal Bersama</td><td>:</td><td>{student.livingWith || 'Orang Tua'}</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <div>
-                  <h4 className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-[11px] uppercase">
-                    C. KETERANGAN KESEHATAN
-                  </h4>
-                  <table className="w-full">
-                    <tbody>
-                      <tr><td className="w-44 font-semibold text-slate-600">10. Golongan Darah</td><td className="w-3">:</td><td>O</td></tr>
-                      <tr><td className="font-semibold text-slate-600">11. Penyakit Pernah Diderita</td><td>:</td><td>-</td></tr>
-                    </tbody>
-                  </table>
-                  <table className="w-full border border-slate-400 mt-2 text-center text-[10px]">
-                    <thead className="bg-slate-100 font-bold">
-                      <tr>
-                        <th className="border border-slate-400 p-1">Semester</th>
-                        <th className="border border-slate-400 p-1">Tahun Pelajaran</th>
-                        <th className="border border-slate-400 p-1">Tinggi Badan (cm)</th>
-                        <th className="border border-slate-400 p-1">Berat Badan (kg)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td className="border border-slate-400 p-1">1</td>
-                        <td className="border border-slate-400 p-1">2026/2027</td>
-                        <td className="border border-slate-400 p-1 font-mono">166</td>
-                        <td className="border border-slate-400 p-1 font-mono">54</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-
-                <div>
-                  <h4 className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-[11px] uppercase">
-                    D. KETERANGAN PENDIDIKAN
-                  </h4>
-                  <table className="w-full">
-                    <tbody>
-                      <tr><td className="w-44 font-semibold text-slate-600">12. Asal Sekolah</td><td className="w-3">:</td><td>{student.prevSchool}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">13. Diterima di Sekolah Ini</td><td>:</td><td>15-07-2026 / {student.currentClass}</td></tr>
-                      <tr><td className="font-semibold text-slate-600">14. Program Keahlian</td><td>:</td><td className="font-bold">{student.programKeahlian}</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            {/* Lembar ke 2 section (Matching image_800e7e30.png & image_8a1d57af.png) */}
-            <div className="mt-8 pt-6 border-t-2 border-dashed border-slate-400 space-y-4">
-              <div className="flex justify-between items-center mb-3">
-                <span className="font-bold">Nomor Urut: 1 | {student.fullName}</span>
-                <span className="border border-slate-800 px-2 py-0.5 font-bold uppercase text-[10px]">Lembar ke : 2</span>
-              </div>
-
-              <div>
-                <h4 className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-[11px] uppercase">
-                  E. KETERANGAN ORANG TUA KANDUNG
-                </h4>
-                <table className="w-full">
-                  <tbody>
-                    <tr><td className="w-44 font-semibold text-slate-600">15. Nama Ayah Kandung</td><td className="w-3">:</td><td className="font-bold uppercase">{student.fatherName}</td></tr>
-                    <tr><td className="font-semibold text-slate-600">16. Nama Ibu Kandung</td><td>:</td><td className="font-bold uppercase">{student.motherName}</td></tr>
-                    <tr><td className="font-semibold text-slate-600">17. Pekerjaan Orang Tua</td><td>:</td><td>{student.parentJob}</td></tr>
-                    <tr><td className="font-semibold text-slate-600">18. Alamat Orang Tua</td><td>:</td><td>{student.parentAddress || student.address}</td></tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div>
-                <h4 className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-[11px] uppercase">
-                  F. KETERANGAN TENTANG WALI (JIKA ADA)
-                </h4>
-                <table className="w-full">
-                  <tbody>
-                    <tr><td className="w-44 font-semibold text-slate-600">22. Nama Wali / Hubungan</td><td className="w-3">:</td><td>-</td></tr>
-                    <tr><td className="font-semibold text-slate-600">23. Tempat, Tgl Lahir / Agama</td><td className="w-3">:</td><td>-</td></tr>
-                    <tr><td className="font-semibold text-slate-600">24. Pendidikan / Pekerjaan</td><td className="w-3">:</td><td>-</td></tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <div>
-                <h4 className="font-bold border-b border-slate-300 pb-0.5 mb-1 text-[11px] uppercase">
-                  G. KEGEMARAN / HOBI
-                </h4>
-                <table className="w-full">
-                  <tbody>
-                    <tr><td className="w-44 font-semibold text-slate-600">26. Kesenian / Olahraga</td><td className="w-3">:</td><td>Futsal, Desain Grafis</td></tr>
-                    <tr><td className="font-semibold text-slate-600">27. Organisasi / Lain-lain</td><td className="w-3">:</td><td>Pramuka, OSIS</td></tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Signatures & QR Code */}
-              <div className="mt-8 pt-4 border-t border-slate-300 flex justify-between items-center text-center text-xs">
-                <div className="w-56">
-                  <p className="text-[10px]">Kepala Urusan Tata Usaha,</p>
-                  <p className="font-bold underline mt-12">
-                    {schoolSettings.administrationHead || 'M. Eko Haris Sulistiawan,.S.Sos'}
-                  </p>
-                  <p className="text-[9.5px] font-mono text-slate-600">
-                    NIP. {schoolSettings.administrationNip || '-'}
-                  </p>
-                </div>
-
-                {/* Digital Verification Stamp QR */}
-                <div className="text-center p-2 border border-slate-300 rounded bg-slate-50">
-                  <div className="w-14 h-14 bg-slate-900 mx-auto rounded flex items-center justify-center text-white text-[8px] font-mono">
-                    QR VERIFIED
-                  </div>
-                  <span className="text-[8px] text-slate-500 font-mono block mt-1">
-                    DIGITAL VERIFICATION
-                  </span>
-                </div>
-
-                <div className="w-56">
-                  <p className="text-[10px]">{schoolSettings.district || 'Bojonegoro'}, 03 November 2026</p>
-                  <p className="text-[10px]">Kepala Sekolah,</p>
-                  <p className="font-bold underline mt-12">
-                    {schoolSettings.principalName || 'Dr. Molyono,.M.Pd'}
-                  </p>
-                  <p className="text-[9.5px] font-mono text-slate-600">
-                    NIP. {schoolSettings.principalNip || '-'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="w-full flex flex-col items-center gap-6 pb-12 overflow-x-auto print:pb-0 print:gap-0">
+          <BiodataRegisterPrintPages
+            student={student}
+            index={Math.max(0, (student.registrationNumber || 1) - 1)}
+            includeRaporPage={false}
+            schoolName={schoolSettings.name}
+            onClickFotoMasuk={() => {
+              setFotoUploadError(null);
+              setIsFotoMasukOpen(true);
+            }}
+            onClickFotoTamat={() => {
+              setFotoUploadError(null);
+              setIsFotoTamatOpen(true);
+            }}
+          />
         </div>
       )}
 
