@@ -6,6 +6,7 @@ import {
   signInCloudWithGoogle,
   signOutCloud,
   saveClassToCloud,
+  syncAllClassesToCloud,
   saveSchoolSettingsToCloud,
   syncAllAppDataToCloud,
   loadAllAppDataFromCloud,
@@ -687,20 +688,36 @@ export default function App() {
   const handleUpdateClasses = (updated: SchoolClass[], changedClass?: SchoolClass): boolean => {
     setClasses(updated);
     const localSaved = saveClassesToStorage(updated);
-    if (cloudUser && changedClass) {
-      void saveClassToCloud(changedClass)
-        .then(() => {
-          setCloudSyncNotice({
-            type: 'success',
-            text: `Wali kelas ${changedClass.name} tersimpan lokal & disinkronkan ke Cloud.`,
+    if (cloudUser) {
+      if (changedClass) {
+        void saveClassToCloud(changedClass)
+          .then(() => {
+            setCloudSyncNotice({
+              type: 'success',
+              text: `Wali kelas ${changedClass.name} tersimpan lokal & disinkronkan ke Cloud.`,
+            });
+          })
+          .catch(() => {
+            setCloudSyncNotice({
+              type: 'error',
+              text: `Tersimpan lokal, namun gagal sinkron ${changedClass.name} ke Cloud. Klik "Simpan Semua Data ke Cloud" nanti.`,
+            });
           });
-        })
-        .catch(() => {
-          setCloudSyncNotice({
-            type: 'error',
-            text: `Tersimpan lokal, namun gagal sinkron ${changedClass.name} ke Cloud. Klik "Simpan Semua Data ke Cloud" nanti.`,
+      } else {
+        void syncAllClassesToCloud(updated)
+          .then((count) => {
+            setCloudSyncNotice({
+              type: 'success',
+              text: `${count} data kelas & wali kelas tersimpan lokal & disinkronkan ke Cloud.`,
+            });
+          })
+          .catch(() => {
+            setCloudSyncNotice({
+              type: 'error',
+              text: 'Data wali kelas tersimpan lokal, namun gagal sinkron ke Cloud. Klik "Simpan Semua Data ke Cloud" nanti.',
+            });
           });
-        });
+      }
     }
     return localSaved;
   };
