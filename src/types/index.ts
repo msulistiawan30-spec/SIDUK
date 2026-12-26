@@ -43,6 +43,7 @@ export interface Student {
   fase: 'E' | 'F';
   catatanKhusus?: string;
   registrationNumber?: number;
+  extraBiodata?: Record<string, string>;
 }
 
 export interface ProgramKeahlian {

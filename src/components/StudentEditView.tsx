@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Student, ProgramKeahlian, SchoolClass, SchoolSettings } from '../types';
+import { resolveStudentBiodata } from '../utils/studentBiodata';
 import {
   Calendar,
   Clock,
@@ -32,7 +33,68 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
   onCancel,
 }) => {
   const [activeTab, setActiveTab] = useState<number>(1);
-  const [formData, setFormData] = useState<Student>({ ...student });
+  const [formData, setFormData] = useState<Student>(() => {
+    const bio = resolveStudentBiodata(student);
+    return {
+      ...student,
+      extraBiodata: {
+        ...(student.extraBiodata || {}),
+        'NAMA PANGGILAN': bio.nickname,
+        'ANAK KE': bio.childNumber,
+        'JML. SAUDARA KANDUNG': bio.siblingCount,
+        'STATUS ANAK': bio.childStatus,
+        'BAHASA SEHARI-HARI': bio.dailyLanguage,
+        'RT/RW': bio.rtRw,
+        'DESA/KELURAHAN': bio.village,
+        'KECAMATAN': bio.subdistrict,
+        'KABUPATEN/KOTA': bio.city,
+        'PROVINSI': bio.province,
+        'KODE POS': bio.postalCode,
+        'E-MAIL PRIBADI': bio.email,
+        'JARAK KE SEKOLAH': bio.distanceToSchool,
+        'TRANSPORTASI': bio.transport,
+        'GOL. DARAH': bio.bloodType,
+        'BERAT BADAN (KG)': bio.weight,
+        'TINGGI BADAN (CM)': bio.height,
+        'PENYAKIT PERNAH DIDERITA': bio.diseaseHistory,
+        'KELAINAN JASMANI': bio.physicalCondition,
+        'TGL IJAZAH/STTB (YYYY-MM-DD)': bio.ijazahSmpDate,
+        'NO. IJAZAH/STTB': bio.ijazahSmpNumber,
+        'NO. TRANSKRIP NILAI SMK': bio.transcriptNumber,
+        'PINDAHAN DARI SEKOLAH': bio.transferFromSchool,
+        'PINDAHAN DARI TINGKAT': bio.transferFromLevel,
+        'DITERIMA TGL (PINDAHAN)': bio.transferDate,
+        'NO. SURAT KETERANGAN PINDAH': bio.transferLetterNumber,
+        'ALASAN PINDAH': bio.transferReason,
+        'PENDIDIKAN TERAKHIR AYAH': bio.fatherEducation,
+        'PENDIDIKAN TERAKHIR IBU': bio.motherEducation,
+        'PEKERJAAN IBU': bio.motherJob,
+        'ALAMAT IBU': bio.motherAddress,
+        'NAMA LENGKAP WALI': bio.guardianName,
+        'HUBUNGAN KELUARGA WALI': bio.guardianRelation,
+        'PEKERJAAN WALI': bio.guardianJob,
+        'ALAMAT WALI': bio.guardianAddress,
+        'HOBI: KESENIAN / OLAHRAGA': bio.hobbyArtSport,
+        'HOBI: ORGANISASI / LAIN-LAIN': bio.hobbyOrgOther,
+        'TGL MENINGGALKAN SEKOLAH': bio.leaveDate,
+        'ALASAN MENINGGALKAN SEKOLAH': bio.leaveReason,
+        'TAMAT TGL / IJAZAH SMK': bio.graduationDate,
+        'NO. IJAZAH SMK': bio.certificateNumber,
+        'MELANJUTKAN KE / BEKERJA DI': bio.continueTo,
+      },
+    };
+  });
+
+  const getExtra = (key: string): string => formData.extraBiodata?.[key] || '';
+  const setExtra = (key: string, value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      extraBiodata: {
+        ...(prev.extraBiodata || {}),
+        [key]: value,
+      },
+    }));
+  };
 
   // Clock state
   const [currentTime, setCurrentTime] = useState('');
@@ -354,7 +416,7 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                         <label className="block text-slate-600 font-bold mb-1 text-[11px]">No. Urut Buku</label>
                         <input
                           type="text"
-                          value="1"
+                          value={formData.registrationNumber ?? '-'}
                           readOnly
                           className="w-full p-2 border border-slate-300 rounded-lg bg-slate-50 text-slate-700 font-mono text-xs"
                         />
@@ -487,6 +549,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                         <label className="block text-slate-600 font-bold mb-1 text-[11px]">Nama Panggilan</label>
                         <input
                           type="text"
+                          value={getExtra('NAMA PANGGILAN')}
+                          onChange={(e) => setExtra('NAMA PANGGILAN', e.target.value)}
                           placeholder="Nama panggilan sehari-hari"
                           className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                         />
@@ -555,7 +619,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                         <label className="block text-slate-600 font-bold mb-1 text-[11px]">Anak Ke</label>
                         <input
                           type="number"
-                          defaultValue={1}
+                          value={getExtra('ANAK KE')}
+                          onChange={(e) => setExtra('ANAK KE', e.target.value)}
+                          placeholder="1"
                           className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                         />
                       </div>
@@ -563,24 +629,35 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                         <label className="block text-slate-600 font-bold mb-1 text-[11px]">Sdr. Kandung</label>
                         <input
                           type="number"
-                          defaultValue={0}
+                          value={getExtra('JML. SAUDARA KANDUNG')}
+                          onChange={(e) => setExtra('JML. SAUDARA KANDUNG', e.target.value)}
+                          placeholder="0"
                           className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                         />
                       </div>
                       <div>
                         <label className="block text-slate-600 font-bold mb-1 text-[11px]">Status Anak</label>
-                        <input
-                          type="text"
-                          defaultValue="Lengkap"
-                          placeholder="Lengkap/Yatim/Piatu"
-                          className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
-                        />
+                        <select
+                          value={getExtra('STATUS ANAK') || 'Anak Kandung'}
+                          onChange={(e) => setExtra('STATUS ANAK', e.target.value)}
+                          className="w-full p-2 border border-slate-300 rounded-lg bg-white text-slate-800 text-xs"
+                        >
+                          <option value="Anak Kandung">Anak Kandung</option>
+                          <option value="Anak Tiri">Anak Tiri</option>
+                          <option value="Anak Angkat">Anak Angkat</option>
+                          {getExtra('STATUS ANAK') &&
+                            !['Anak Kandung', 'Anak Tiri', 'Anak Angkat'].includes(getExtra('STATUS ANAK')) && (
+                              <option value={getExtra('STATUS ANAK')}>{getExtra('STATUS ANAK')}</option>
+                            )}
+                        </select>
                       </div>
                       <div>
                         <label className="block text-slate-600 font-bold mb-1 text-[11px]">Bahasa Sehari-hari</label>
                         <input
                           type="text"
-                          defaultValue="Bahasa Indonesia"
+                          value={getExtra('BAHASA SEHARI-HARI')}
+                          onChange={(e) => setExtra('BAHASA SEHARI-HARI', e.target.value)}
+                          placeholder="Bahasa Indonesia / Jawa"
                           className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                         />
                       </div>
@@ -612,7 +689,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">RT/RW</label>
                     <input
                       type="text"
-                      placeholder="Contoh: RT.15 / RW.02"
+                      value={getExtra('RT/RW')}
+                      onChange={(e) => setExtra('RT/RW', e.target.value)}
+                      placeholder="Contoh: 15/02"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -620,7 +699,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Desa/Kelurahan</label>
                     <input
                       type="text"
-                      placeholder="Bendo"
+                      value={getExtra('DESA/KELURAHAN')}
+                      onChange={(e) => setExtra('DESA/KELURAHAN', e.target.value)}
+                      placeholder="Nama desa / kelurahan"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -628,7 +709,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Kecamatan</label>
                     <input
                       type="text"
-                      placeholder="Kapas"
+                      value={getExtra('KECAMATAN')}
+                      onChange={(e) => setExtra('KECAMATAN', e.target.value)}
+                      placeholder="Nama kecamatan"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -636,6 +719,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Kabupaten/Kota</label>
                     <input
                       type="text"
+                      value={getExtra('KABUPATEN/KOTA')}
+                      onChange={(e) => setExtra('KABUPATEN/KOTA', e.target.value)}
                       placeholder="Bojonegoro"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -647,7 +732,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Provinsi</label>
                     <input
                       type="text"
-                      defaultValue="Jawa Timur"
+                      value={getExtra('PROVINSI')}
+                      onChange={(e) => setExtra('PROVINSI', e.target.value)}
+                      placeholder="Jawa Timur"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -655,6 +742,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Kode Pos</label>
                     <input
                       type="text"
+                      value={getExtra('KODE POS')}
+                      onChange={(e) => setExtra('KODE POS', e.target.value)}
                       placeholder="62171"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -672,6 +761,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">E-Mail Pribadi</label>
                     <input
                       type="email"
+                      value={getExtra('E-MAIL PRIBADI')}
+                      onChange={(e) => setExtra('E-MAIL PRIBADI', e.target.value)}
                       placeholder="siswa@gmail.com"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -692,6 +783,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Jarak ke Sekolah</label>
                     <input
                       type="text"
+                      value={getExtra('JARAK KE SEKOLAH')}
+                      onChange={(e) => setExtra('JARAK KE SEKOLAH', e.target.value)}
                       placeholder="Contoh: 3.5 km"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -700,6 +793,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Transportasi</label>
                     <input
                       type="text"
+                      value={getExtra('TRANSPORTASI')}
+                      onChange={(e) => setExtra('TRANSPORTASI', e.target.value)}
                       placeholder="Sepeda Motor / Angkutan"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -724,7 +819,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <input
                       type="text"
                       placeholder="A / B / AB / O"
-                      defaultValue="O"
+                      value={getExtra('GOL. DARAH')}
+                      onChange={(e) => setExtra('GOL. DARAH', e.target.value)}
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs font-bold"
                     />
                   </div>
@@ -732,7 +828,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Berat (kg)</label>
                     <input
                       type="number"
-                      defaultValue={54}
+                      value={getExtra('BERAT BADAN (KG)')}
+                      onChange={(e) => setExtra('BERAT BADAN (KG)', e.target.value)}
+                      placeholder="-"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -740,7 +838,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Tinggi (cm)</label>
                     <input
                       type="number"
-                      defaultValue={166}
+                      value={getExtra('TINGGI BADAN (CM)')}
+                      onChange={(e) => setExtra('TINGGI BADAN (CM)', e.target.value)}
+                      placeholder="-"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -749,7 +849,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <input
                       type="text"
                       placeholder="Tidak ada / Asma / dll"
-                      defaultValue="-"
+                      value={getExtra('PENYAKIT PERNAH DIDERITA')}
+                      onChange={(e) => setExtra('PENYAKIT PERNAH DIDERITA', e.target.value)}
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -757,7 +858,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Kelainan Jasmani</label>
                     <input
                       type="text"
-                      defaultValue="-"
+                      value={getExtra('KELAINAN JASMANI')}
+                      onChange={(e) => setExtra('KELAINAN JASMANI', e.target.value)}
+                      placeholder="-"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -847,7 +950,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     </label>
                     <input
                       type="date"
-                      defaultValue="2025-06-20"
+                      value={getExtra('TGL IJAZAH/STTB (YYYY-MM-DD)')}
+                      onChange={(e) => setExtra('TGL IJAZAH/STTB (YYYY-MM-DD)', e.target.value)}
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -857,8 +961,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     </label>
                     <input
                       type="text"
-                      placeholder="DN-05/D-SMP/K13/2025/..."
-                      defaultValue="DN-05/D-SMP/25/08219"
+                      placeholder="DN-05/D-SMP/..."
+                      value={getExtra('NO. IJAZAH/STTB')}
+                      onChange={(e) => setExtra('NO. IJAZAH/STTB', e.target.value)}
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs font-mono"
                     />
                   </div>
@@ -871,7 +976,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                   <input
                     type="text"
                     placeholder="Contoh: 809/092/SMK.A/V/2025"
-                    defaultValue="809/092/SMKN-DANDER/V/2026"
+                    value={getExtra('NO. TRANSKRIP NILAI SMK')}
+                    onChange={(e) => setExtra('NO. TRANSKRIP NILAI SMK', e.target.value)}
                     className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs font-mono"
                   />
                   <span className="text-[10px] text-slate-400 block mt-1">
@@ -891,6 +997,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                       </label>
                       <input
                         type="text"
+                        value={getExtra('PINDAHAN DARI SEKOLAH')}
+                        onChange={(e) => setExtra('PINDAHAN DARI SEKOLAH', e.target.value)}
                         placeholder="Nama sekolah asal"
                         className="w-full p-2 border border-slate-300 rounded-lg bg-white text-slate-800 text-xs"
                       />
@@ -899,6 +1007,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                       <label className="block text-slate-600 font-bold mb-1 text-[11px]">Dari Tingkat</label>
                       <input
                         type="text"
+                        value={getExtra('PINDAHAN DARI TINGKAT')}
+                        onChange={(e) => setExtra('PINDAHAN DARI TINGKAT', e.target.value)}
                         placeholder="Kelas X / XI"
                         className="w-full p-2 border border-slate-300 rounded-lg bg-white text-slate-800 text-xs"
                       />
@@ -909,6 +1019,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                       </label>
                       <input
                         type="date"
+                        value={getExtra('DITERIMA TGL (PINDAHAN)')}
+                        onChange={(e) => setExtra('DITERIMA TGL (PINDAHAN)', e.target.value)}
                         className="w-full p-2 border border-slate-300 rounded-lg bg-white text-slate-800 text-xs"
                       />
                     </div>
@@ -918,6 +1030,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                       </label>
                       <input
                         type="text"
+                        value={getExtra('NO. SURAT KETERANGAN PINDAH')}
+                        onChange={(e) => setExtra('NO. SURAT KETERANGAN PINDAH', e.target.value)}
                         placeholder="Nomor surat pindah"
                         className="w-full p-2 border border-slate-300 rounded-lg bg-white text-slate-800 text-xs"
                       />
@@ -927,6 +1041,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Alasan Pindah</label>
                     <input
                       type="text"
+                      value={getExtra('ALASAN PINDAH')}
+                      onChange={(e) => setExtra('ALASAN PINDAH', e.target.value)}
                       placeholder="Mengikuti domisili orang tua / mutasi tugas kerja"
                       className="w-full p-2 border border-slate-300 rounded-lg bg-white text-slate-800 text-xs"
                     />
@@ -958,7 +1074,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Pendidikan Terakhir</label>
                     <input
                       type="text"
-                      defaultValue="SMA / Sederajat"
+                      value={getExtra('PENDIDIKAN TERAKHIR AYAH')}
+                      onChange={(e) => setExtra('PENDIDIKAN TERAKHIR AYAH', e.target.value)}
+                      placeholder="SMA / Sederajat"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -1002,7 +1120,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Pendidikan Terakhir</label>
                     <input
                       type="text"
-                      defaultValue="SMA / Sederajat"
+                      value={getExtra('PENDIDIKAN TERAKHIR IBU')}
+                      onChange={(e) => setExtra('PENDIDIKAN TERAKHIR IBU', e.target.value)}
+                      placeholder="SMA / Sederajat"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -1010,7 +1130,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Pekerjaan</label>
                     <input
                       type="text"
-                      defaultValue="Ibu Rumah Tangga"
+                      value={getExtra('PEKERJAAN IBU')}
+                      onChange={(e) => setExtra('PEKERJAAN IBU', e.target.value)}
+                      placeholder="Ibu Rumah Tangga"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -1019,7 +1141,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                   <label className="block text-slate-600 font-bold mb-1 text-[11px]">Alamat Ibu</label>
                   <input
                     type="text"
-                    defaultValue={formData.address}
+                    value={getExtra('ALAMAT IBU') || formData.address}
+                    onChange={(e) => setExtra('ALAMAT IBU', e.target.value)}
                     className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                   />
                 </div>
@@ -1039,6 +1162,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Nama Lengkap Wali</label>
                     <input
                       type="text"
+                      value={getExtra('NAMA LENGKAP WALI')}
+                      onChange={(e) => setExtra('NAMA LENGKAP WALI', e.target.value)}
                       placeholder="Nama wali murid"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -1047,6 +1172,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Hubungan Keluarga</label>
                     <input
                       type="text"
+                      value={getExtra('HUBUNGAN KELUARGA WALI')}
+                      onChange={(e) => setExtra('HUBUNGAN KELUARGA WALI', e.target.value)}
                       placeholder="Paman / Kakek / Saudara"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -1055,6 +1182,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Pekerjaan Wali</label>
                     <input
                       type="text"
+                      value={getExtra('PEKERJAAN WALI')}
+                      onChange={(e) => setExtra('PEKERJAAN WALI', e.target.value)}
                       placeholder="Wiraswasta / PNS / dll"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -1064,6 +1193,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                   <label className="block text-slate-600 font-bold mb-1 text-[11px]">Alamat Wali</label>
                   <input
                     type="text"
+                    value={getExtra('ALAMAT WALI')}
+                    onChange={(e) => setExtra('ALAMAT WALI', e.target.value)}
                     placeholder="Alamat lengkap wali peserta didik"
                     className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                   />
@@ -1079,7 +1210,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Kesenian / Olahraga</label>
                     <input
                       type="text"
-                      defaultValue="Futsal, Desain Grafis"
+                      value={getExtra('HOBI: KESENIAN / OLAHRAGA')}
+                      onChange={(e) => setExtra('HOBI: KESENIAN / OLAHRAGA', e.target.value)}
+                      placeholder="Futsal, Desain Grafis"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -1087,7 +1220,9 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Organisasi / Lain-lain</label>
                     <input
                       type="text"
-                      defaultValue="Pramuka, OSIS"
+                      value={getExtra('HOBI: ORGANISASI / LAIN-LAIN')}
+                      onChange={(e) => setExtra('HOBI: ORGANISASI / LAIN-LAIN', e.target.value)}
+                      placeholder="Pramuka, OSIS"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -1110,6 +1245,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     </label>
                     <input
                       type="date"
+                      value={getExtra('TGL MENINGGALKAN SEKOLAH')}
+                      onChange={(e) => setExtra('TGL MENINGGALKAN SEKOLAH', e.target.value)}
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -1119,6 +1256,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     </label>
                     <input
                       type="text"
+                      value={getExtra('ALASAN MENINGGALKAN SEKOLAH')}
+                      onChange={(e) => setExtra('ALASAN MENINGGALKAN SEKOLAH', e.target.value)}
                       placeholder="Tamat Belajar / Pindah Sekolah / Mengundurkan Diri"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
@@ -1135,6 +1274,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Tamat Tanggal / Ijazah</label>
                     <input
                       type="date"
+                      value={getExtra('TAMAT TGL / IJAZAH SMK')}
+                      onChange={(e) => setExtra('TAMAT TGL / IJAZAH SMK', e.target.value)}
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />
                   </div>
@@ -1142,6 +1283,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Nomor Ijazah</label>
                     <input
                       type="text"
+                      value={getExtra('NO. IJAZAH SMK')}
+                      onChange={(e) => setExtra('NO. IJAZAH SMK', e.target.value)}
                       placeholder="M-SMK/06/..."
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs font-mono"
                     />
@@ -1150,6 +1293,8 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
                     <label className="block text-slate-600 font-bold mb-1 text-[11px]">Melanjutkan Ke / Bekerja Di</label>
                     <input
                       type="text"
+                      value={getExtra('MELANJUTKAN KE / BEKERJA DI')}
+                      onChange={(e) => setExtra('MELANJUTKAN KE / BEKERJA DI', e.target.value)}
                       placeholder="Perguruan Tinggi / Perusahaan"
                       className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 text-xs"
                     />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Student } from '../types';
 import { getOfficialNomorUrut } from '../data/nomorUrutRegisterData';
+import { resolveStudentBiodata } from '../utils/studentBiodata';
 
 interface BiodataRegisterPrintPagesProps {
   student: Student;
@@ -135,10 +136,9 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
   const showPage2 = showSection === 'all' || showSection === 'biodata' || showSection === 'page2';
   const showRapor = showSection === 'rapor' || (showSection === 'all' && includeRaporPage);
   const ext = student as Student & Record<string, any>;
+  const bio = resolveStudentBiodata(student);
   const noUrut = getOfficialNomorUrut(student, index + 1);
-  const defaultNickname =
-    ext.nickname ||
-    (student.fullName ? student.fullName.trim().split(/\s+/).slice(-1)[0] : '-');
+  const nicknameValue = val(bio.nickname);
 
   const citizenshipLabel =
     !student.citizenship || student.citizenship.toLowerCase() === 'indonesia'
@@ -146,10 +146,13 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
       : student.citizenship;
 
   const fatherOccupation = val(ext.fatherJob || student.parentJob);
-  const villageFormatted = ext.village
-    ? ext.village.toLowerCase().startsWith('desa')
-      ? ext.village
-      : `Desa/Kel. ${ext.village}`
+  const villageFormatted = bio.village
+    ? bio.village.toLowerCase().startsWith('desa') || bio.village.toLowerCase().startsWith('kel')
+      ? bio.village
+      : `Desa/Kel. ${bio.village}`
+    : '-';
+  const subdistrictFormatted = bio.subdistrict
+    ? `Kec. ${bio.subdistrict.replace(/^Kec\.?\s*/i, '')}`
     : '-';
 
   return (
@@ -217,7 +220,7 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
 
             <div className="pr-[104px]">
               <RegisterRow no="1" label="a. Nama Lengkap" value={val(student.fullName)} boldValue />
-              <RegisterRow label="b. Nama Panggilan" value={defaultNickname} />
+              <RegisterRow label="b. Nama Panggilan" value={nicknameValue} />
               <RegisterRow
                 no="2"
                 label="Jenis Kelamin"
@@ -227,19 +230,19 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
               <RegisterRow label="b. Tanggal Lahir" value={formatIndoDate(student.birthDate)} />
               <RegisterRow no="4" label="Agama" value={val(student.religion, 'Islam')} />
               <RegisterRow no="5" label="Kewarganegaraan" value={citizenshipLabel} />
-              <RegisterRow no="6" label="Anak ke" value={val(ext.childNumber)} />
+              <RegisterRow no="6" label="Anak ke" value={val(bio.childNumber)} />
             </div>
 
             <div>
-              <RegisterRow no="7" label="Jumlah Saudara Kandung" value={val(ext.siblingCount)} />
-              <RegisterRow no="8" label="Jumlah Saudara Tiri" value={val(ext.stepSiblingCount)} />
-              <RegisterRow no="9" label="Jumlah Saudara Angkat" value={val(ext.adoptedSiblingCount)} />
+              <RegisterRow no="7" label="Jumlah Saudara Kandung" value={val(bio.siblingCount)} />
+              <RegisterRow no="8" label="Jumlah Saudara Tiri" value={val(bio.stepSiblingCount)} />
+              <RegisterRow no="9" label="Jumlah Saudara Angkat" value={val(bio.adoptedSiblingCount)} />
               <RegisterRow
                 no="10"
-                label="Anak Yatim/Yatim Piatu"
-                value={val(ext.childStatus, 'Anak Kandung')}
+                label="Status Anak"
+                value={val(bio.childStatus, 'Anak Kandung')}
               />
-              <RegisterRow no="11" label="Bahasa sehari-hari" value={val(ext.dailyLanguage)} />
+              <RegisterRow no="11" label="Bahasa sehari-hari" value={val(bio.dailyLanguage)} />
             </div>
           </div>
         </div>
@@ -252,17 +255,17 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
           <AddressSubBlock
             no="12"
             label="Alamat"
-            street={ext.streetAddress || student.address}
-            rtRw={ext.rtRw}
+            street={bio.streetAddress || student.address}
+            rtRw={bio.rtRw}
             village={villageFormatted}
-            subdistrict={ext.subdistrict ? `Kec. ${ext.subdistrict.replace(/^Kec\.?\s*/i, '')}` : '-'}
-            city={ext.city}
-            province={ext.province}
-            postalCode={ext.postalCode}
+            subdistrict={subdistrictFormatted}
+            city={bio.city}
+            province={bio.province}
+            postalCode={bio.postalCode}
           />
           <RegisterRow label="Nomor Telepon/HP" value={val(student.phone)} />
           <RegisterRow no="13" label="Tinggal bersama" value={val(student.livingWith, 'Bersama orang tua')} />
-          <RegisterRow no="14" label="Jarak ke sekolah" value={val(ext.distanceToSchool)} />
+          <RegisterRow no="14" label="Jarak ke sekolah" value={val(bio.distanceToSchool)} />
         </div>
 
         {/* C. KETERANGAN KESEHATAN */}
@@ -270,17 +273,17 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
           <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
             C. KETERANGAN KESEHATAN
           </h3>
-          <RegisterRow no="15" label="Golongan Darah" value={val(ext.bloodType)} />
-          <RegisterRow no="16" label="Penyakit yang pernah diderita" value={val(ext.diseaseHistory)} />
-          <RegisterRow no="17" label="Kelainan jasmani" value={val(ext.physicalCondition)} />
+          <RegisterRow no="15" label="Golongan Darah" value={val(bio.bloodType)} />
+          <RegisterRow no="16" label="Penyakit yang pernah diderita" value={val(bio.diseaseHistory)} />
+          <RegisterRow no="17" label="Kelainan jasmani" value={val(bio.physicalCondition)} />
           <RegisterRow
             no="18"
             label="a. Tinggi Badan"
-            value={ext.height ? `${ext.height} cm.` : '-'}
+            value={bio.height ? `${bio.height} cm.` : '-'}
           />
           <RegisterRow
             label="b. Berat Badan"
-            value={ext.weight ? `${ext.weight} kg.` : '-'}
+            value={bio.weight ? `${bio.weight} kg.` : '-'}
           />
         </div>
 
@@ -293,18 +296,18 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
           <RegisterRow label="a. Sekolah Asal" value={val(student.prevSchool)} />
           <RegisterRow
             label="b. Tanggal dan Nomor Ijazah"
-            value={`${val(ext.ijazahSmpDate)}      dan ${val(ext.ijazahSmpNumber)}`}
+            value={`${val(formatIndoDate(bio.ijazahSmpDate))}      dan ${val(bio.ijazahSmpNumber)}`}
           />
-          <RegisterRow label="c. Lama Belajar" value={val(ext.prevStudyDuration, '3 tahun')} />
+          <RegisterRow label="c. Lama Belajar" value={val(bio.prevStudyDuration, '3 tahun')} />
           <RegisterRow no="20" label="Pindahan" value="" noLine />
-          <RegisterRow label="a. Dari Sekolah" value={val(ext.transferFromSchool)} />
-          <RegisterRow label="b. Alasan" value={val(ext.transferReason)} />
+          <RegisterRow label="a. Dari Sekolah" value={val(bio.transferFromSchool)} />
+          <RegisterRow label="b. Alasan" value={val(bio.transferReason)} />
           <RegisterRow no="21" label="Diterima di sekolah ini" value="" noLine />
           <RegisterRow
             label="a. Di kelas"
             value={val(student.admissionClass || student.currentClass)}
           />
-          <RegisterRow label="b. Kelompok" value={val(ext.programGroup)} />
+          <RegisterRow label="b. Kelompok" value={val(bio.programGroup)} />
           <RegisterRow label="c. Jurusan" value={val(student.programKeahlian)} boldValue />
           <RegisterRow label="d. Tanggal" value={formatIndoDate(student.admissionDate)} />
         </div>
@@ -316,24 +319,24 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
           </h3>
           <RegisterRow no="22" label="Ayah Kandung" value="" noLine />
           <RegisterRow label="a. Nama" value={val(student.fatherName)} />
-          <RegisterRow label="b. Agama" value={val(ext.fatherReligion, 'Islam')} />
-          <RegisterRow label="c. Kewarganegaraan" value={val(ext.fatherCitizenship, 'WNI')} />
-          <RegisterRow label="d. Pendidikan Terakhir" value={val(ext.fatherEducation)} />
+          <RegisterRow label="b. Agama" value={val(bio.fatherReligion, 'Islam')} />
+          <RegisterRow label="c. Kewarganegaraan" value={val(bio.fatherCitizenship, 'WNI')} />
+          <RegisterRow label="d. Pendidikan Terakhir" value={val(bio.fatherEducation)} />
           <RegisterRow label="e. Pekerjaan" value={fatherOccupation} />
-          <RegisterRow label="f. Penghasilan per bulan" value={val(ext.fatherIncome)} />
+          <RegisterRow label="f. Penghasilan per bulan" value={val(bio.fatherIncome)} />
           <AddressSubBlock
             label="g. Alamat"
             street={ext.fatherAddress || student.parentAddress}
-            rtRw={ext.fatherRtRw || ext.rtRw}
-            village={ext.fatherVillage || ext.village}
+            rtRw={ext.fatherRtRw || bio.rtRw}
+            village={ext.fatherVillage || villageFormatted}
             subdistrict={
-              ext.fatherSubdistrict || ext.subdistrict
-                ? `Kec. ${String(ext.fatherSubdistrict || ext.subdistrict).replace(/^Kec\.?\s*/i, '')}`
-                : '-'
+              ext.fatherSubdistrict
+                ? `Kec. ${String(ext.fatherSubdistrict).replace(/^Kec\.?\s*/i, '')}`
+                : subdistrictFormatted
             }
-            city={ext.fatherCity || ext.city}
-            province={ext.fatherProvince || ext.province}
-            postalCode={ext.fatherPostalCode || ext.postalCode}
+            city={ext.fatherCity || bio.city}
+            province={ext.fatherProvince || bio.province}
+            postalCode={ext.fatherPostalCode || bio.postalCode}
           />
         </div>
       </div>
@@ -346,32 +349,32 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
       <div className="page-sheet bg-white text-black border border-slate-300 px-10 py-8 shadow-xl font-sans print:border-none print:shadow-none">
         {/* Continuation of 22 Ayah Kandung & 23 Ibu Kandung */}
         <div className="mb-3">
-          <RegisterRow label="h. Nomor Telepon/HP" value={val(ext.fatherPhone || student.parentPhone)} />
-          <RegisterRow label="i. Keadaan" value={val(ext.fatherStatus)} />
+          <RegisterRow label="h. Nomor Telepon/HP" value={val(bio.fatherPhone || student.parentPhone)} />
+          <RegisterRow label="i. Keadaan" value={val(bio.fatherStatus)} />
 
           <RegisterRow no="23" label="Ibu Kandung" value="" noLine />
           <RegisterRow label="a. Nama" value={val(student.motherName)} />
-          <RegisterRow label="b. Agama" value={val(ext.motherReligion, 'Islam')} />
-          <RegisterRow label="c. Kewarganegaraan" value={val(ext.motherCitizenship, 'WNI')} />
-          <RegisterRow label="d. Pendidikan Terakhir" value={val(ext.motherEducation)} />
-          <RegisterRow label="e. Pekerjaan" value={val(ext.motherJob)} />
-          <RegisterRow label="f. Penghasilan per bulan" value={val(ext.motherIncome)} />
+          <RegisterRow label="b. Agama" value={val(bio.motherReligion, 'Islam')} />
+          <RegisterRow label="c. Kewarganegaraan" value={val(bio.motherCitizenship, 'WNI')} />
+          <RegisterRow label="d. Pendidikan Terakhir" value={val(bio.motherEducation)} />
+          <RegisterRow label="e. Pekerjaan" value={val(bio.motherJob)} />
+          <RegisterRow label="f. Penghasilan per bulan" value={val(bio.motherIncome)} />
           <AddressSubBlock
             label="g. Alamat"
-            street={ext.motherAddress || student.parentAddress}
-            rtRw={ext.motherRtRw || ext.rtRw}
+            street={bio.motherAddress || student.parentAddress}
+            rtRw={ext.motherRtRw || bio.rtRw}
             village={ext.motherVillage || villageFormatted}
             subdistrict={
-              ext.motherSubdistrict || ext.subdistrict
-                ? `Kec. ${String(ext.motherSubdistrict || ext.subdistrict).replace(/^Kec\.?\s*/i, '')}`
-                : '-'
+              ext.motherSubdistrict
+                ? `Kec. ${String(ext.motherSubdistrict).replace(/^Kec\.?\s*/i, '')}`
+                : subdistrictFormatted
             }
-            city={ext.motherCity || ext.city}
-            province={ext.motherProvince || ext.province}
-            postalCode={ext.motherPostalCode || ext.postalCode}
+            city={ext.motherCity || bio.city}
+            province={ext.motherProvince || bio.province}
+            postalCode={ext.motherPostalCode || bio.postalCode}
           />
-          <RegisterRow label="h. Nomor Telepon/HP" value={val(ext.motherPhone)} />
-          <RegisterRow label="i. Keadaan" value={val(ext.motherStatus)} />
+          <RegisterRow label="h. Nomor Telepon/HP" value={val(bio.motherPhone)} />
+          <RegisterRow label="i. Keadaan" value={val(bio.motherStatus)} />
         </div>
 
         {/* F. KETERANGAN TENTANG WALI */}
@@ -380,15 +383,15 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
             F. KETERANGAN TENTANG WALI
           </h3>
           <RegisterRow no="24" label="Wali" value="" noLine />
-          <RegisterRow label="a. Nama" value={val(ext.guardianName)} />
-          <RegisterRow label="b. Agama" value={val(ext.guardianReligion)} />
-          <RegisterRow label="c. Kewarganegaraan" value={val(ext.guardianCitizenship)} />
-          <RegisterRow label="d. Pendidikan Terakhir" value={val(ext.guardianEducation)} />
-          <RegisterRow label="e. Pekerjaan" value={val(ext.guardianJob)} />
-          <RegisterRow label="f. Penghasilan per bulan" value={val(ext.guardianIncome)} />
+          <RegisterRow label="a. Nama" value={val(bio.guardianName)} />
+          <RegisterRow label="b. Agama" value={val(bio.guardianReligion)} />
+          <RegisterRow label="c. Kewarganegaraan" value={val(bio.guardianCitizenship)} />
+          <RegisterRow label="d. Pendidikan Terakhir" value={val(bio.guardianEducation)} />
+          <RegisterRow label="e. Pekerjaan" value={val(bio.guardianJob)} />
+          <RegisterRow label="f. Penghasilan per bulan" value={val(bio.guardianIncome)} />
           <AddressSubBlock
             label="g. Alamat"
-            street={ext.guardianAddress}
+            street={bio.guardianAddress}
             rtRw={ext.guardianRtRw}
             village={ext.guardianVillage}
             subdistrict={ext.guardianSubdistrict}
@@ -396,7 +399,7 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
             province={ext.guardianProvince}
             postalCode={ext.guardianPostalCode}
           />
-          <RegisterRow label="h. Nomor Telepon/HP" value={val(ext.guardianPhone)} />
+          <RegisterRow label="h. Nomor Telepon/HP" value={val(bio.guardianPhone)} />
         </div>
 
         {/* G. KETERANGAN PERKEMBANGAN PESERTA DIDIK + Pas Foto 3x4 Box */}
@@ -449,11 +452,11 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
               ))}
 
               <RegisterRow no="26" label="Meninggalkan Sekolah" value="" noLine />
-              <RegisterRow label="a. Tanggal" value={val(ext.leaveDate)} />
+              <RegisterRow label="a. Tanggal" value={val(formatIndoDate(bio.leaveDate))} />
               <RegisterRow
                 label="b. Alasan"
                 value={val(
-                  ext.leaveReason ||
+                  bio.leaveReason ||
                     (student.status === 'Mutasi Keluar'
                       ? student.catatanKhusus || 'Mutasi Keluar'
                       : '-')
@@ -461,8 +464,8 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
               />
 
               <RegisterRow no="27" label="Akhir Pendidikan" value="" noLine />
-              <RegisterRow label="a. Tanggal" value={val(ext.graduationDate)} />
-              <RegisterRow label="b. Nomor Ijazah" value={val(ext.certificateNumber)} />
+              <RegisterRow label="a. Tanggal" value={val(formatIndoDate(bio.graduationDate))} />
+              <RegisterRow label="b. Nomor Ijazah" value={val(bio.certificateNumber)} />
             </div>
           </div>
         </div>
@@ -472,11 +475,20 @@ export const BiodataRegisterPrintPages: React.FC<BiodataRegisterPrintPagesProps>
           <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
             H. KETERANGAN SETELAH SELESAI PENDIDIKAN
           </h3>
-          <RegisterRow no="28" label="Melanjutkan ke" value={val(ext.continueTo)} />
+          <RegisterRow no="28" label="Melanjutkan ke" value={val(bio.continueTo)} />
           <RegisterRow no="29" label="Bekerja" value="" noLine />
-          <RegisterRow label="a. Tanggal Mulai bekerja" value={val(ext.workStartDate)} />
-          <RegisterRow label="b. Nama Perusahaan" value={val(ext.companyName)} />
-          <RegisterRow label="c. Penghasilan" value={val(ext.workIncome)} />
+          <RegisterRow label="a. Tanggal Mulai bekerja" value={val(formatIndoDate(bio.workStartDate))} />
+          <RegisterRow label="b. Nama Perusahaan" value={val(bio.companyName)} />
+          <RegisterRow label="c. Penghasilan" value={val(bio.workIncome)} />
+          {(bio.hobbyArtSport || bio.hobbyOrgOther) && (
+            <div className="mt-2">
+              <h3 className="text-[10.5px] font-bold uppercase text-black mb-0.5">
+                I. KEGEMARAN / HOBI
+              </h3>
+              <RegisterRow no="30" label="a. Kesenian / Olahraga" value={val(bio.hobbyArtSport)} />
+              <RegisterRow label="b. Organisasi / Lain-lain" value={val(bio.hobbyOrgOther)} />
+            </div>
+          )}
         </div>
       </div>
       )}

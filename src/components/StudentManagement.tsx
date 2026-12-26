@@ -33,6 +33,16 @@ import {
 } from 'lucide-react';
 import { StudentDetailView } from './StudentDetailView';
 import { StudentEditView } from './StudentEditView';
+import { ExcelImportView } from './ExcelImportView';
+import { parseDapodikExcelFile, ParsedDapodikResult } from '../utils/dapodikImport';
+import { resolveStudentBiodata } from '../utils/studentBiodata';
+
+interface ImportStudentsSummary {
+  addedCount: number;
+  updatedCount: number;
+  totalCount: number;
+  newClassesCount: number;
+}
 
 interface StudentManagementProps {
   students: Student[];
@@ -42,6 +52,10 @@ interface StudentManagementProps {
   schoolSettings: any;
   onOpenStudent: (student: Student) => void;
   onAddStudent: (newStudent: Omit<Student, 'id'>) => void;
+  onImportStudents?: (
+    incoming: Array<Omit<Student, 'id'>>,
+    mode: 'merge' | 'replace'
+  ) => ImportStudentsSummary;
   onUpdateStudent: (student: Student) => void;
   onDeleteStudent: (id: string) => void;
   onNavigateToArsip?: () => void;
@@ -57,14 +71,15 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   schoolSettings,
   onOpenStudent,
   onAddStudent,
+  onImportStudents,
   onUpdateStudent,
   onDeleteStudent,
   onNavigateToArsip,
   onNavigateToUploadFoto,
   selectedStudentFromApp,
 }) => {
-  // Navigation / View Modes: 'list' | 'detail' | 'edit' | 'import' | 'tambah'
-  const [subView, setSubView] = useState<'list' | 'detail' | 'edit' | 'import' | 'tambah'>('list');
+  // Navigation / View Modes: 'list' | 'detail' | 'edit' | 'import' | 'import-excel' | 'tambah'
+  const [subView, setSubView] = useState<'list' | 'detail' | 'edit' | 'import' | 'import-excel' | 'tambah'>('list');
   const [viewMode, setViewMode] = useState<'table' | 'gallery'>('table');
   const [activeStudentForDetail, setActiveStudentForDetail] = useState<Student | null>(null);
 
@@ -91,7 +106,14 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
   // Import State
   const [dapodikFile, setDapodikFile] = useState<File | null>(null);
   const [zipPhotoFile, setZipPhotoFile] = useState<File | null>(null);
+  const [importMode, setImportMode] = useState<'merge' | 'replace'>('merge');
+  const [isImporting, setIsImporting] = useState<boolean>(false);
   const [importNotification, setImportNotification] = useState<string>('');
+  const [importStatus, setImportStatus] = useState<'idle' | 'info' | 'success' | 'error'>('idle');
+  const [importDetails, setImportDetails] = useState<{
+    parsed: ParsedDapodikResult;
+    summary: ImportStudentsSummary;
+  } | null>(null);
   const dapodikInputRef = useRef<HTMLInputElement>(null);
   const zipPhotoInputRef = useRef<HTMLInputElement>(null);
 
@@ -333,104 +355,108 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
 
     const yesNo = (val?: boolean) => (val ? 'Ya' : 'Tidak');
 
-    const dataRows = filteredStudents.map((s, idx) => [
-      // I. IDENTITAS & PRIBADI
-      s.registrationNumber ?? idx + 1,
-      String(s.nipd ?? ''),
-      String(s.nisn ?? ''),
-      String(s.nik ?? ''),
-      String(s.noKk ?? ''),
-      s.status || '',
-      'SMK',
-      s.currentClass || '',
-      s.programKeahlian || '',
-      s.fase || '',
-      s.admissionDate || '',
-      s.admissionClass || '',
-      s.fullName || '',
-      '', // Nama Panggilan
-      s.gender || '',
-      s.birthPlace || '',
-      s.birthDate || '',
-      s.religion || '',
-      s.citizenship || '',
-      '', // Anak Ke
-      '', // Jml. Saudara Kandung
-      '', // Status Anak
-      '', // Bahasa Sehari-hari
-      // II. ALAMAT & KONTAK
-      s.address || '',
-      '', // RT/RW
-      '', // Desa/Kelurahan
-      '', // Kecamatan
-      '', // Kabupaten/Kota
-      '', // Provinsi
-      '', // Kode Pos
-      String(s.phone ?? ''),
-      '', // E-Mail Pribadi
-      s.livingWith || '',
-      '', // Jarak ke Sekolah
-      '', // Transportasi
-      // III. KESEHATAN
-      '', // Gol. Darah
-      '', // Berat Badan
-      '', // Tinggi Badan
-      '', // Penyakit Pernah Diderita
-      '', // Kelainan Jasmani
-      // IV. PENDIDIKAN SEBELUMNYA & PINDAHAN
-      s.prevSchool || '',
-      '', // Tgl Ijazah/STTB
-      '', // No. Ijazah/STTB
-      '', // No. Transkrip Nilai SMK
-      '', // Pindahan Dari Sekolah
-      '', // Pindahan Dari Tingkat
-      '', // Diterima Tgl (Pindahan)
-      '', // No. Surat Keterangan Pindah
-      '', // Alasan Pindah
-      // V. ORANG TUA (AYAH & IBU)
-      s.fatherName || '',
-      '', // Pendidikan Terakhir Ayah
-      s.parentJob || '',
-      s.parentAddress || '',
-      s.motherName || '',
-      '', // Pendidikan Terakhir Ibu
-      '', // Pekerjaan Ibu
-      '', // Alamat Ibu
-      String(s.parentPhone ?? ''),
-      // VI. WALI & HOBI / KEGEMARAN
-      '', // Nama Lengkap Wali
-      '', // Hubungan Keluarga Wali
-      '', // Pekerjaan Wali
-      '', // Alamat Wali
-      '', // Hobi: Kesenian / Olahraga
-      '', // Hobi: Organisasi / Lain-lain
-      // VII. MENINGGALKAN SEKOLAH / LULUS & CATATAN
-      '', // Tgl Meninggalkan Sekolah
-      '', // Alasan Meninggalkan Sekolah
-      '', // Tamat Tgl / Ijazah SMK
-      '', // No. Ijazah SMK
-      '', // Melanjutkan Ke / Bekerja Di
-      s.catatanKhusus || '',
-      // VIII. DOKUMEN KELENGKAPAN
-      yesNo(s.documents?.akta),
-      yesNo(s.documents?.kk),
-      yesNo(s.documents?.ijazahSmp),
-      yesNo(s.documents?.pasFoto),
-      yesNo(s.documents?.kipOrPkh),
-      // IX. PKL
-      '', // Mitra DUDI
-      '', // Alamat Mitra
-      '', // Lama (Bulan)
-      '', // Nilai / Predikat
-      '', // Keterangan
-      // X. UKK & SERTIFIKASI
-      '', // Bidang / Skema
-      '', // Penerbit / LSP
-      '', // No. Sertifikat
-      '', // Tgl Terbit
-      '', // Predikat
-      '', // Keterangan
-    ]);
+    const dataRows = filteredStudents.map((s, idx) => {
+      const bio = resolveStudentBiodata(s);
+      const ex = (key: string) => s.extraBiodata?.[key] || '';
+      return [
+        // I. IDENTITAS & PRIBADI
+        s.registrationNumber ?? idx + 1,
+        String(s.nipd ?? ''),
+        String(s.nisn ?? ''),
+        String(s.nik ?? ''),
+        String(s.noKk ?? ''),
+        s.status || '',
+        ex('JENJANG PENDIDIKAN') || 'SMK',
+        s.currentClass || '',
+        s.programKeahlian || '',
+        s.fase || '',
+        s.admissionDate || '',
+        s.admissionClass || '',
+        s.fullName || '',
+        bio.nickname,
+        s.gender || '',
+        s.birthPlace || '',
+        s.birthDate || '',
+        s.religion || '',
+        s.citizenship || '',
+        bio.childNumber,
+        bio.siblingCount,
+        bio.childStatus,
+        bio.dailyLanguage,
+        // II. ALAMAT & KONTAK
+        bio.streetAddress || s.address || '',
+        bio.rtRw,
+        bio.village,
+        bio.subdistrict,
+        bio.city,
+        bio.province,
+        bio.postalCode,
+        String(s.phone ?? ''),
+        bio.email,
+        s.livingWith || '',
+        bio.distanceToSchool,
+        bio.transport,
+        // III. KESEHATAN
+        bio.bloodType,
+        bio.weight,
+        bio.height,
+        bio.diseaseHistory,
+        bio.physicalCondition,
+        // IV. PENDIDIKAN SEBELUMNYA & PINDAHAN
+        s.prevSchool || '',
+        bio.ijazahSmpDate,
+        bio.ijazahSmpNumber,
+        bio.transcriptNumber,
+        bio.transferFromSchool,
+        bio.transferFromLevel,
+        bio.transferDate,
+        bio.transferLetterNumber,
+        bio.transferReason,
+        // V. ORANG TUA (AYAH & IBU)
+        s.fatherName || '',
+        bio.fatherEducation,
+        s.parentJob || '',
+        s.parentAddress || '',
+        s.motherName || '',
+        bio.motherEducation,
+        bio.motherJob,
+        bio.motherAddress,
+        String(s.parentPhone ?? ''),
+        // VI. WALI & HOBI / KEGEMARAN
+        bio.guardianName,
+        bio.guardianRelation,
+        bio.guardianJob,
+        bio.guardianAddress,
+        bio.hobbyArtSport,
+        bio.hobbyOrgOther,
+        // VII. MENINGGALKAN SEKOLAH / LULUS & CATATAN
+        bio.leaveDate,
+        bio.leaveReason,
+        bio.graduationDate,
+        bio.certificateNumber,
+        bio.continueTo,
+        s.catatanKhusus || '',
+        // VIII. DOKUMEN KELENGKAPAN
+        yesNo(s.documents?.akta),
+        yesNo(s.documents?.kk),
+        yesNo(s.documents?.ijazahSmp),
+        yesNo(s.documents?.pasFoto),
+        yesNo(s.documents?.kipOrPkh),
+        // IX. PKL
+        ex('PKL - MITRA DUDI'),
+        ex('PKL - ALAMAT MITRA'),
+        ex('PKL - LAMA (BULAN)'),
+        ex('PKL - NILAI / PREDIKAT'),
+        ex('PKL - KETERANGAN'),
+        // X. UKK & SERTIFIKASI
+        ex('UKK - BIDANG / SKEMA'),
+        ex('UKK - PENERBIT / LSP'),
+        ex('UKK - NO. SERTIFIKAT'),
+        ex('UKK - TGL TERBIT'),
+        ex('UKK - PREDIKAT'),
+        ex('UKK - KETERANGAN'),
+      ];
+    });
 
     const worksheet = XLSX.utils.aoa_to_sheet([groupRow, headerRow, ...dataRows]);
     worksheet['!merges'] = merges;
@@ -586,19 +612,57 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
     setSubView('list');
   };
 
-  const handleProcessImport = () => {
+  const handleProcessImport = async () => {
     if (!dapodikFile) {
-      alert('Silakan pilih file Excel Dapodik (.xlsx) terlebih dahulu.');
+      setImportStatus('error');
+      setImportDetails(null);
+      setImportNotification('Silakan pilih file Excel Dapodik (.xlsx / .xls) terlebih dahulu.');
       return;
     }
-    setImportNotification('Memproses file Dapodik... Memetakan data rombel, konsentrasi keahlian, dan Fase otomatis.');
-    setTimeout(() => {
-      setImportNotification('Berhasil mengimpor data peserta didik dari Dapodik! 1145 siswa tersinkronisasi.');
-      setTimeout(() => {
-        setImportNotification('');
-        setSubView('list');
-      }, 2000);
-    }, 1500);
+    setIsImporting(true);
+    setImportDetails(null);
+    setImportStatus('info');
+    setImportNotification(
+      `Membaca file "${dapodikFile.name}" dan memetakan kolom peserta didik, rombel, jurusan, serta Fase...`
+    );
+
+    try {
+      const parsed = await parseDapodikExcelFile(dapodikFile, programs);
+
+      let summary: ImportStudentsSummary;
+      if (onImportStudents) {
+        summary = onImportStudents(parsed.students, importMode);
+      } else {
+        parsed.students.forEach((s) => onAddStudent(s));
+        summary = {
+          addedCount: parsed.students.length,
+          updatedCount: 0,
+          totalCount: students.length + parsed.students.length,
+          newClassesCount: 0,
+        };
+      }
+
+      setImportDetails({ parsed, summary });
+      setImportStatus('success');
+      setImportNotification(
+        `Berhasil mengimpor ${parsed.students.length} siswa dari sheet "${parsed.sheetName}". ` +
+          `${summary.addedCount} siswa baru ditambahkan, ${summary.updatedCount} siswa diperbarui ` +
+          `(total data saat ini: ${summary.totalCount} siswa).`
+      );
+      setDapodikFile(null);
+      if (dapodikInputRef.current) dapodikInputRef.current.value = '';
+      setCurrentPage(1);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Gagal membaca file Excel. Pastikan file berformat .xlsx/.xls asli dari Dapodik.';
+      setImportDetails(null);
+      setImportStatus('error');
+      setImportNotification(message);
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   const handleProcessZipPhoto = () => {
@@ -657,6 +721,36 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
     );
   }
 
+  // ================= VIEW: IMPORT FILE EXCEL (PEMETAAN OTOMATIS & MANUAL) =================
+  if (subView === 'import-excel') {
+    return (
+      <ExcelImportView
+        programs={programs}
+        currentStudentCount={students.length}
+        onImport={(incoming, mode) => {
+          if (onImportStudents) {
+            return onImportStudents(incoming, mode);
+          }
+          incoming.forEach((s) => onAddStudent(s));
+          return {
+            addedCount: incoming.length,
+            updatedCount: 0,
+            totalCount: students.length + incoming.length,
+            newClassesCount: 0,
+          };
+        }}
+        onBackToList={() => {
+          setSelectedClass('');
+          setSelectedProgram('');
+          setSearchQuery('');
+          setCurrentPage(1);
+          setSubView('list');
+        }}
+        onDownloadTemplate={handleExportExcel}
+      />
+    );
+  }
+
   // ================= VIEW 3 & 4: IMPORT DATA PESERTA DIDIK DARI DAPODIK =================
   if (subView === 'import') {
     return (
@@ -679,9 +773,62 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
         </div>
 
         {importNotification && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>{importNotification}</span>
+          <div
+            className={`p-4 rounded-xl text-xs border space-y-2 ${
+              importStatus === 'error'
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : importStatus === 'info'
+                  ? 'bg-sky-50 border-sky-200 text-sky-800'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-start gap-2 font-semibold">
+                {importStatus === 'error' ? (
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                ) : importStatus === 'info' ? (
+                  <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                ) : (
+                  <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                )}
+                <span>{importNotification}</span>
+              </div>
+              {importStatus === 'success' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedClass('');
+                    setSelectedProgram('');
+                    setSearchQuery('');
+                    setCurrentPage(1);
+                    setSubView('list');
+                  }}
+                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold text-[11px] shrink-0 cursor-pointer"
+                >
+                  Lihat Daftar Siswa &rarr;
+                </button>
+              )}
+            </div>
+            {importStatus === 'success' && importDetails && (
+              <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-medium text-emerald-900">
+                <span className="px-2 py-0.5 bg-white/80 border border-emerald-200 rounded-md">
+                  Rombel terdeteksi: <strong>{importDetails.parsed.detectedRombels.length}</strong>
+                </span>
+                <span className="px-2 py-0.5 bg-white/80 border border-emerald-200 rounded-md">
+                  Program keahlian: <strong>{importDetails.parsed.detectedPrograms.length}</strong>
+                </span>
+                {importDetails.summary.newClassesCount > 0 && (
+                  <span className="px-2 py-0.5 bg-white/80 border border-emerald-200 rounded-md">
+                    Rombel baru ditambahkan: <strong>{importDetails.summary.newClassesCount}</strong>
+                  </span>
+                )}
+                {importDetails.parsed.skippedRows > 0 && (
+                  <span className="px-2 py-0.5 bg-amber-100 border border-amber-200 text-amber-900 rounded-md">
+                    Baris dilewati: <strong>{importDetails.parsed.skippedRows}</strong>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -793,14 +940,64 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               <input
                 ref={dapodikInputRef}
                 type="file"
-                accept=".xlsx,.xls"
-                onChange={(e) => setDapodikFile(e.target.files?.[0] || null)}
+                accept=".xlsx,.xls,.csv"
+                onChange={(e) => {
+                  const file = e.target.files?.[0] || null;
+                  setDapodikFile(file);
+                  if (file) {
+                    setImportNotification('');
+                    setImportStatus('idle');
+                    setImportDetails(null);
+                  }
+                }}
                 className="hidden"
               />
             </div>
             <span className="text-[11px] text-slate-400">
               Contoh Nama File: <code className="text-rose-500">daftar_pd-NAMA_SEKOLAH-TANGGAL.xlsx</code>
             </span>
+
+            {/* Import Mode Selector */}
+            <div className="w-full max-w-md pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+              <label
+                className={`p-2.5 rounded-lg border cursor-pointer transition text-[11px] flex items-start gap-2 ${
+                  importMode === 'merge'
+                    ? 'border-[#008ba3] bg-sky-50/70 text-slate-800'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="importMode"
+                  checked={importMode === 'merge'}
+                  onChange={() => setImportMode('merge')}
+                  className="mt-0.5 accent-[#008ba3]"
+                />
+                <span>
+                  <strong className="block text-slate-800">Gabung &amp; Perbarui</strong>
+                  Cocokkan NISN/NIPD, tambah siswa baru &amp; pertahankan foto.
+                </span>
+              </label>
+              <label
+                className={`p-2.5 rounded-lg border cursor-pointer transition text-[11px] flex items-start gap-2 ${
+                  importMode === 'replace'
+                    ? 'border-amber-500 bg-amber-50/70 text-slate-800'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="importMode"
+                  checked={importMode === 'replace'}
+                  onChange={() => setImportMode('replace')}
+                  className="mt-0.5 accent-amber-600"
+                />
+                <span>
+                  <strong className="block text-slate-800">Ganti Semua Data</strong>
+                  Isi ulang daftar siswa sesuai isi file Excel ini.
+                </span>
+              </label>
+            </div>
           </div>
 
           <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
@@ -811,16 +1008,18 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
               <button
                 type="button"
                 onClick={() => setSubView('list')}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 font-bold text-xs cursor-pointer"
+                disabled={isImporting}
+                className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 font-bold text-xs cursor-pointer disabled:opacity-50"
               >
                 ✕ Batal
               </button>
               <button
                 type="button"
                 onClick={handleProcessImport}
-                className="px-5 py-2 bg-[#008ba3] hover:bg-[#007a8f] text-white rounded-lg font-extrabold text-xs shadow-xs cursor-pointer flex items-center gap-2 uppercase tracking-wide"
+                disabled={isImporting}
+                className="px-5 py-2 bg-[#008ba3] hover:bg-[#007a8f] text-white rounded-lg font-extrabold text-xs shadow-xs cursor-pointer flex items-center gap-2 uppercase tracking-wide disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <span>🚀 PROSES IMPORT SEKARANG</span>
+                <span>{isImporting ? '⏳ MEMPROSES FILE...' : '🚀 PROSES IMPORT SEKARANG'}</span>
               </button>
             </div>
           </div>
@@ -1350,6 +1549,17 @@ export const StudentManagement: React.FC<StudentManagementProps> = ({
             >
               <span>📥</span>
               <span>Template Excel (.xlsx)</span>
+            </button>
+
+            {/* Import File Excel */}
+            <button
+              type="button"
+              onClick={() => setSubView('import-excel')}
+              title="Import data dari file Excel (.xlsx / .xls / .csv) dengan pemetaan kolom otomatis"
+              className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Import File Excel</span>
             </button>
 
             {/* Import Dapodik */}

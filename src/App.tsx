@@ -41,6 +41,7 @@ import {
   initialAuditLogs,
 } from './data/initialData';
 import { getOfficialNomorUrut } from './data/nomorUrutRegisterData';
+import { mergeImportedStudents } from './utils/dapodikImport';
 
 import { LoginView } from './components/LoginView';
 import { PublicVerificationView } from './components/PublicVerificationView';
@@ -158,6 +159,12 @@ export default function App() {
     if (saved) {
       try {
         const parsed: Student[] = JSON.parse(saved);
+        if (
+          Array.isArray(parsed) &&
+          (currentVersion === 'custom-imported' || currentVersion === 'cleared')
+        ) {
+          return parsed;
+        }
         if (currentVersion === DATASET_VERSION && parsed.length >= 1145) {
           const seen = new Set<string>();
           return parsed.map((s, idx) => {
@@ -208,10 +215,17 @@ export default function App() {
   });
 
   const [programs, setPrograms] = useState<ProgramKeahlian[]>(() => {
+    const currentVersion = localStorage.getItem('siduk_dataset_version');
     const saved = localStorage.getItem('siduk_programs');
     if (saved) {
       try {
         const parsed: ProgramKeahlian[] = JSON.parse(saved);
+        if (
+          Array.isArray(parsed) &&
+          (currentVersion === 'custom-imported' || currentVersion === 'cleared')
+        ) {
+          return parsed;
+        }
         const total = parsed.reduce((sum, p) => sum + (p.totalStudents || 0), 0);
         if (total >= 1145) return parsed;
       } catch {
@@ -750,6 +764,134 @@ export default function App() {
     addAuditLog('Tambah Peserta Didik Baru', `${newStudent.fullName} (${newStudent.nipd})`);
   };
 
+  const handleImportStudents = (
+    incoming: Array<Omit<Student, 'id'>>,
+    mode: 'merge' | 'replace'
+  ): { addedCount: number; updatedCount: number; totalCount: number; newClassesCount: number } => {
+    const { merged, addedCount, updatedCount } = mergeImportedStudents(
+      studentsRef.current,
+      incoming,
+      mode
+    );
+
+    try {
+      localStorage.setItem('siduk_dataset_version', 'custom-imported');
+      localStorage.setItem('siduk_students', JSON.stringify(merged));
+    } catch {
+      // ignore storage quota errors
+    }
+    setStudents(merged);
+
+    // Sync classes student counts & add any newly detected rombels while keeping assigned homeroom teachers
+    const classCounts = new Map<string, { name: string; count: number; program: string; fase: 'E' | 'F' }>();
+    merged.forEach((s) => {
+      const key = s.currentClass.trim().toLowerCase();
+      if (!key) return;
+      const prev = classCounts.get(key);
+      if (prev) {
+        prev.count += 1;
+      } else {
+        classCounts.set(key, {
+          name: s.currentClass.trim(),
+          count: 1,
+          program: s.programKeahlian,
+          fase: s.fase,
+        });
+      }
+    });
+
+    const existingClassKeys = new Set<string>();
+    const updatedClasses: SchoolClass[] = classesRef.current.map((cls) => {
+      const key = cls.name.trim().toLowerCase();
+      existingClassKeys.add(key);
+      const matched = classCounts.get(key);
+      return {
+        ...cls,
+        studentCount: matched ? matched.count : 0,
+      };
+    });
+
+    let newClassesCount = 0;
+    classCounts.forEach((info, key) => {
+      if (!existingClassKeys.has(key)) {
+        const upper = info.name.toUpperCase();
+        const gradeLevel: 'X' | 'XI' | 'XII' = upper.startsWith('XII') || upper.startsWith('12')
+          ? 'XII'
+          : upper.startsWith('XI') || upper.startsWith('11')
+            ? 'XI'
+            : 'X';
+        updatedClasses.push({
+          id: `c-imp-${key.replace(/[^a-z0-9]+/g, '-')}`,
+          name: info.name,
+          gradeLevel,
+          programKeahlian: info.program,
+          fase: info.fase,
+          homeroomTeacher: 'Belum ditentukan',
+          homeroomNip: '-',
+          studentCount: info.count,
+          room: '-',
+        });
+        newClassesCount += 1;
+      }
+    });
+
+    setClasses(updatedClasses);
+    saveClassesToStorage(updatedClasses);
+
+    // Sync programs totalStudents & add any newly detected programs
+    const programCounts = new Map<string, number>();
+    merged.forEach((s) => {
+      const key = s.programKeahlian.trim().toLowerCase();
+      if (!key) return;
+      programCounts.set(key, (programCounts.get(key) || 0) + 1);
+    });
+
+    const existingProgKeys = new Set<string>();
+    const updatedPrograms: ProgramKeahlian[] = programsRef.current.map((prog) => {
+      const key = prog.name.trim().toLowerCase();
+      existingProgKeys.add(key);
+      return {
+        ...prog,
+        totalStudents: programCounts.get(key) || 0,
+      };
+    });
+
+    programCounts.forEach((count, key) => {
+      if (!existingProgKeys.has(key)) {
+        const sample = merged.find((s) => s.programKeahlian.trim().toLowerCase() === key);
+        const name = sample?.programKeahlian.trim() || key.toUpperCase();
+        updatedPrograms.push({
+          code: name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase() || 'PROG',
+          name,
+          konsentrasi: name,
+          description: 'Otomatis dari Import Dapodik',
+          headOfProgram: `Kajur ${name}`,
+          totalStudents: count,
+          category: 'Program Keahlian',
+        });
+      }
+    });
+
+    setPrograms(updatedPrograms);
+    try {
+      localStorage.setItem('siduk_programs', JSON.stringify(updatedPrograms));
+    } catch {
+      // ignore storage quota errors
+    }
+
+    addAuditLog(
+      'Import Data Dapodik',
+      `${mode === 'replace' ? 'Ganti data' : 'Gabung data'}: ${addedCount} baru, ${updatedCount} diperbarui (total ${merged.length} siswa)`
+    );
+
+    return {
+      addedCount,
+      updatedCount,
+      totalCount: merged.length,
+      newClassesCount,
+    };
+  };
+
   const handleUpdateStudent = (updatedStudent: Student) => {
     setStudents((prev) =>
       prev.map((s) => (s.id === updatedStudent.id ? updatedStudent : s))
@@ -843,6 +985,7 @@ export default function App() {
       }
     }
     try {
+      localStorage.setItem('siduk_dataset_version', 'cleared');
       localStorage.setItem('siduk_students', '[]');
     } catch {
       // ignore storage errors
@@ -958,6 +1101,7 @@ export default function App() {
               schoolSettings={schoolSettings}
               onOpenStudent={(student) => setPreviewStudent(student)}
               onAddStudent={handleAddStudent}
+              onImportStudents={handleImportStudents}
               onUpdateStudent={handleUpdateStudent}
               onDeleteStudent={handleDeleteStudent}
               onNavigateToArsip={() => setCurrentMenu('arsip-alumni')}
