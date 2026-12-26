@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { scheduleDatasetCloudSync } from '../services/firebase';
+import { saveDatasetToCloud, scheduleDatasetCloudSync } from '../services/firebase';
 import {
   Shield,
   Users,
@@ -30,6 +30,7 @@ import {
   RBAC_USERS_STORAGE_KEY,
   DEFAULT_RESET_CREDENTIAL,
   loadStoredAuthUsers,
+  saveStoredAuthUsers,
   createPasswordCredential,
 } from '../utils/auth';
 
@@ -713,18 +714,26 @@ export const RBACView: React.FC<RBACViewProps> = ({
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [deleteUserTarget, setDeleteUserTarget] = useState<UserAccount | null>(null);
 
+  const persistUsersNow = (nextUsers: UserAccount[]): boolean => {
+    const ok = saveStoredAuthUsers(nextUsers);
+    if (!ok) {
+      setSaveToast('Gagal menyimpan perubahan akun/password ke penyimpanan browser (memori penuh atau diblokir).');
+      setTimeout(() => setSaveToast(''), 5000);
+    }
+    void saveDatasetToCloud('rbacUsers', nextUsers).catch(() => {
+      scheduleDatasetCloudSync('rbacUsers', () => nextUsers);
+    });
+    return ok;
+  };
+
   const didMountUsersRef = useRef(false);
   useEffect(() => {
-    try {
-      localStorage.setItem(RBAC_USERS_STORAGE_KEY, JSON.stringify(userList));
-    } catch {
-      // Ignore storage write errors
-    }
     if (!didMountUsersRef.current) {
       didMountUsersRef.current = true;
+      saveStoredAuthUsers(userList);
       return;
     }
-    scheduleDatasetCloudSync('rbacUsers', () => userList);
+    persistUsersNow(userList);
   }, [userList]);
 
   // Form for New User
@@ -982,6 +991,7 @@ export const RBACView: React.FC<RBACViewProps> = ({
     const matchedRole = roles.find((r) => r.key === newUserRole);
     const nextId = Math.max(0, ...userList.map((u) => u.id)) + 1;
     const credential = await createPasswordCredential(cleanPassword);
+    const nowMs = Date.now();
     const newUser: UserAccount = {
       id: nextId,
       name: cleanName,
@@ -990,11 +1000,13 @@ export const RBACView: React.FC<RBACViewProps> = ({
       username: cleanUsername,
       roleKey: newUserRole,
       status: 'Aktif',
-      passwordUpdatedAt: new Date().toLocaleString('id-ID'),
+      passwordUpdatedAt: new Date(nowMs).toLocaleString('id-ID'),
+      updatedAtMs: nowMs,
       credential,
     };
 
-    setUserList((prev) => [...prev, newUser]);
+    const nextUsers = [...userList, newUser];
+    setUserList(nextUsers);
     setNewUserName('');
     setNewUserNip('');
     setNewUserJabatan('');
@@ -1029,12 +1041,13 @@ export const RBACView: React.FC<RBACViewProps> = ({
       return;
     }
 
-    const updatedAt = new Date().toLocaleString('id-ID');
+    const nowMs = Date.now();
+    const updatedAt = new Date(nowMs).toLocaleString('id-ID');
     const credential = await createPasswordCredential(nextPass);
     setUserList((prev) =>
       prev.map((item) =>
         item.id === resetPasswordUser.id
-          ? { ...item, passwordUpdatedAt: updatedAt, credential }
+          ? { ...item, passwordUpdatedAt: updatedAt, updatedAtMs: nowMs, credential }
           : item
       )
     );
@@ -1050,11 +1063,12 @@ export const RBACView: React.FC<RBACViewProps> = ({
   // Reset Password to default (Administrator only)
   const handleResetToDefaultPassword = () => {
     if (!isAdmin || !resetPasswordUser) return;
-    const updatedAt = new Date().toLocaleString('id-ID');
+    const nowMs = Date.now();
+    const updatedAt = new Date(nowMs).toLocaleString('id-ID');
     setUserList((prev) =>
       prev.map((item) =>
         item.id === resetPasswordUser.id
-          ? { ...item, passwordUpdatedAt: updatedAt, credential: DEFAULT_RESET_CREDENTIAL }
+          ? { ...item, passwordUpdatedAt: updatedAt, updatedAtMs: nowMs, credential: DEFAULT_RESET_CREDENTIAL }
           : item
       )
     );

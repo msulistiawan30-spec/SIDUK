@@ -10,7 +10,15 @@ import {
   CheckCircle,
   KeyRound,
   ShieldCheck,
+  AlertCircle,
 } from 'lucide-react';
+import { compressImageFile, saveAppMedia, isAnyDataUrl } from '../utils/mediaStorage';
+import {
+  createPasswordCredential,
+  loadStoredAuthUsers,
+  saveStoredAuthUsers,
+} from '../utils/auth';
+import { saveDatasetToCloud } from '../services/firebase';
 
 interface ProfileViewProps {
   schoolSettings: SchoolSettings;
@@ -42,31 +50,97 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [newPassword, setNewPassword] = useState('');
   const [avatarPreview, setAvatarPreview] = useState<string>(currentUser.avatarUrl || '');
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saveMessage, setSaveMessage] = useState('');
   const [selectedFileName, setSelectedFileName] = useState('');
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFileName(file.name);
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setAvatarPreview(event.target?.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    setSelectedFileName(file.name);
+    setSaveError('');
+    try {
+      const compressed = await compressImageFile(file, {
+        maxWidth: 320,
+        maxHeight: 320,
+        quality: 0.82,
+      });
+      if (compressed) {
+        setAvatarPreview(compressed);
+        void saveAppMedia('profile_avatar', compressed);
+      }
+    } catch {
+      setSaveError('Gagal membaca file gambar. Gunakan format JPG/PNG yang valid.');
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError('');
+    setSaveSuccess(false);
+
+    const trimmedPass = newPassword.trim();
+    let passwordChanged = false;
+    if (trimmedPass) {
+      if (trimmedPass.length < 6) {
+        setSaveError('Password baru minimal 6 karakter.');
+        return;
+      }
+      const cred = await createPasswordCredential(trimmedPass);
+      const users = loadStoredAuthUsers();
+      const targetKey = (currentUser.username || '').trim().toLowerCase();
+      const nowMs = Date.now();
+      const updatedAt = new Date(nowMs).toLocaleString('id-ID');
+      let found = false;
+      const nextUsers = users.map((u) => {
+        if (String(u.username || '').trim().toLowerCase() === targetKey) {
+          found = true;
+          return {
+            ...u,
+            name: fullName.trim() || u.name,
+            nip: nip.trim() || u.nip,
+            jabatan: jabatan.trim() || u.jabatan,
+            passwordUpdatedAt: updatedAt,
+            updatedAtMs: nowMs,
+            credential: cred,
+          };
+        }
+        return u;
+      });
+      if (!found) {
+        setSaveError(`Akun "${currentUser.username}" tidak ditemukan di daftar pengguna. Ubah password melalui menu Hak Akses (RBAC).`);
+        return;
+      }
+      const savedUsers = saveStoredAuthUsers(nextUsers);
+      if (!savedUsers) {
+        setSaveError('Gagal menyimpan password baru ke penyimpanan browser.');
+        return;
+      }
+      passwordChanged = true;
+      void saveDatasetToCloud('rbacUsers', nextUsers).catch(() => {
+        // local copy is already saved safely
+      });
+    }
+
+    const nextAvatar = avatarPreview || currentUser.avatarUrl;
+    if (isAnyDataUrl(nextAvatar)) {
+      void saveAppMedia('profile_avatar', nextAvatar);
+    }
+
     onUpdateProfile({
       fullName,
       nip,
       jabatan,
-      avatarUrl: avatarPreview || currentUser.avatarUrl,
+      avatarUrl: nextAvatar,
     });
+    setSaveMessage(
+      passwordChanged
+        ? 'Profil dan password baru berhasil disimpan secara permanen.'
+        : 'Perubahan profil berhasil disimpan.'
+    );
     setSaveSuccess(true);
     setNewPassword('');
-    setTimeout(() => setSaveSuccess(false), 3000);
+    setTimeout(() => setSaveSuccess(false), 4000);
   };
 
   return (
@@ -174,6 +248,20 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               Pengaturan Profil
             </div>
           </div>
+
+          {saveError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{saveError}</span>
+            </div>
+          )}
+
+          {saveSuccess && saveMessage && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg text-xs font-semibold flex items-center gap-2">
+              <CheckCircle className="w-4 h-4 shrink-0" />
+              <span>{saveMessage}</span>
+            </div>
+          )}
 
           <form onSubmit={handleSave} className="space-y-4 text-xs">
             {/* Nama Lengkap */}

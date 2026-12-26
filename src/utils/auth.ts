@@ -12,6 +12,7 @@ export interface StoredAuthUser {
   roleKey: string;
   status: 'Aktif' | 'Nonaktif';
   passwordUpdatedAt?: string;
+  updatedAtMs?: number;
   credential?: PasswordCredential;
 }
 
@@ -164,6 +165,15 @@ export function loadStoredAuthUsers(): StoredAuthUser[] {
     // Fallback to default users when storage is unavailable or corrupted
   }
   return DEFAULT_AUTH_USERS;
+}
+
+export function saveStoredAuthUsers(users: StoredAuthUser[]): boolean {
+  try {
+    localStorage.setItem(RBAC_USERS_STORAGE_KEY, JSON.stringify(users));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export type AuthResult =

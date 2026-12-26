@@ -44,6 +44,23 @@ import {
 } from './data/initialData';
 import { getOfficialNomorUrut } from './data/nomorUrutRegisterData';
 import { mergeImportedStudents } from './utils/dapodikImport';
+import {
+  loadAllStudentPhotos,
+  saveStudentPhotosBatch,
+  extractDataPhotosFromStudents,
+  safeSaveStudentsTextOnly,
+  loadAllAppMedia,
+  saveAppMedia,
+  stripDataUrl,
+  clearAllMedia,
+  saveStudentPhoto,
+  isAnyDataUrl,
+} from './utils/mediaStorage';
+import {
+  loadStoredAuthUsers,
+  saveStoredAuthUsers,
+  StoredAuthUser,
+} from './utils/auth';
 
 import { LoginView } from './components/LoginView';
 import { PublicVerificationView } from './components/PublicVerificationView';
@@ -331,22 +348,106 @@ export default function App() {
   const [selectedStudentForManagement, setSelectedStudentForManagement] = useState<Student | null>(null);
   const [isReleaseModalOpen, setIsReleaseModalOpen] = useState<boolean>(false);
 
-  // Sync to localStorage safely (avoids crashing on QuotaExceededError)
+  // Sync to localStorage safely with binary data: URLs stripped so 5MB quota never blocks saves
   useEffect(() => {
     try {
-      localStorage.setItem('siduk_school_settings', JSON.stringify(schoolSettings));
+      const compactSettings: SchoolSettings = {
+        ...schoolSettings,
+        logoUrl: stripDataUrl(schoolSettings.logoUrl),
+        stampUrl: stripDataUrl(schoolSettings.stampUrl),
+        signatureUrl: stripDataUrl(schoolSettings.signatureUrl),
+      };
+      localStorage.setItem('siduk_school_settings', JSON.stringify(compactSettings));
     } catch {
       // ignore storage write errors
     }
   }, [schoolSettings]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('siduk_students', JSON.stringify(students));
-    } catch {
-      // ignore storage quota errors on large datasets/photos
-    }
+    safeSaveStudentsTextOnly(students);
   }, [students]);
+
+  // Migrate any existing data: images out of localStorage into IndexedDB and hydrate media on startup
+  useEffect(() => {
+    let active = true;
+    const hydrateMedia = async () => {
+      // 1. Migrate any legacy data: URLs sitting in localStorage into IndexedDB first
+      const legacyStudentPhotos = extractDataPhotosFromStudents(studentsRef.current);
+      if (legacyStudentPhotos.length > 0) {
+        await saveStudentPhotosBatch(legacyStudentPhotos);
+        safeSaveStudentsTextOnly(studentsRef.current);
+      }
+
+      if (isAnyDataUrl(userProfileRef.current.avatarUrl)) {
+        await saveAppMedia('profile_avatar', userProfileRef.current.avatarUrl);
+      }
+      if (isAnyDataUrl(schoolSettings.logoUrl)) {
+        await saveAppMedia('school_logo', schoolSettings.logoUrl);
+      }
+      if (isAnyDataUrl(schoolSettings.stampUrl)) {
+        await saveAppMedia('school_stamp', schoolSettings.stampUrl);
+      }
+      if (isAnyDataUrl(schoolSettings.signatureUrl)) {
+        await saveAppMedia('school_signature', schoolSettings.signatureUrl);
+      }
+
+      // 2. Load all persisted photos from IndexedDB into React state
+      const [photoMap, appMedia] = await Promise.all([
+        loadAllStudentPhotos(),
+        loadAllAppMedia(),
+      ]);
+      if (!active) return;
+
+      if (photoMap.size > 0) {
+        setStudents((prev) => {
+          let changed = false;
+          const next = prev.map((s) => {
+            const stored = photoMap.get(s.id);
+            if (!stored) return s;
+            const nextMasuk = stored.masuk || s.photoUrl;
+            const nextTamat = stored.tamat || s.photoUrlTamat;
+            if (nextMasuk === s.photoUrl && nextTamat === s.photoUrlTamat) return s;
+            changed = true;
+            return { ...s, photoUrl: nextMasuk, photoUrlTamat: nextTamat };
+          });
+          return changed ? next : prev;
+        });
+      }
+
+      if (appMedia.profile_avatar) {
+        setUserProfile((prev) =>
+          prev.avatarUrl === appMedia.profile_avatar
+            ? prev
+            : { ...prev, avatarUrl: appMedia.profile_avatar }
+        );
+      }
+
+      if (appMedia.school_logo || appMedia.school_stamp || appMedia.school_signature) {
+        setSchoolSettings((prev) => {
+          const nextLogo = appMedia.school_logo || prev.logoUrl;
+          const nextStamp = appMedia.school_stamp || prev.stampUrl;
+          const nextSig = appMedia.school_signature || prev.signatureUrl;
+          if (
+            nextLogo === prev.logoUrl &&
+            nextStamp === prev.stampUrl &&
+            nextSig === prev.signatureUrl
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            logoUrl: nextLogo,
+            stampUrl: nextStamp,
+            signatureUrl: nextSig,
+          };
+        });
+      }
+    };
+    void hydrateMedia();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -449,16 +550,69 @@ export default function App() {
         if (value === undefined || value === null) continue;
 
         if (spec.key === 'students' && Array.isArray(value) && value.length > 0) {
+          const storedPhotos = await loadAllStudentPhotos();
+          const baseLocal = studentsRef.current.map((s) => {
+            const p = storedPhotos.get(s.id);
+            if (!p) return s;
+            return {
+              ...s,
+              photoUrl: p.masuk || s.photoUrl,
+              photoUrlTamat: p.tamat || s.photoUrlTamat,
+            };
+          });
           const mergedStudents = mergeStudentsPreservingLocalPhotos(
-            studentsRef.current,
+            baseLocal,
             value as Student[]
-          );
+          ).map((s) => {
+            const p = storedPhotos.get(s.id);
+            if (!p) return s;
+            return {
+              ...s,
+              photoUrl: isAnyDataUrl(s.photoUrl) ? s.photoUrl : p.masuk || s.photoUrl,
+              photoUrlTamat: isAnyDataUrl(s.photoUrlTamat)
+                ? s.photoUrlTamat
+                : p.tamat || s.photoUrlTamat,
+            };
+          });
           setStudents(mergedStudents);
-          try {
-            localStorage.setItem(spec.localStorageKey, JSON.stringify(mergedStudents));
-          } catch {
-            // ignore quota errors
+          safeSaveStudentsTextOnly(mergedStudents);
+          loadedKeys.push(spec.label);
+          continue;
+        }
+
+        if (spec.key === 'rbacUsers' && Array.isArray(value) && value.length > 0) {
+          const localUsers = loadStoredAuthUsers();
+          const cloudUsers = value as StoredAuthUser[];
+          const cloudByUser = new Map<string, StoredAuthUser>();
+          for (const cu of cloudUsers) {
+            const key = String(cu.username || '').trim().toLowerCase();
+            if (key) cloudByUser.set(key, cu);
           }
+          const mergedUsers: StoredAuthUser[] = [];
+          const handled = new Set<string>();
+          for (const lu of localUsers) {
+            const key = String(lu.username || '').trim().toLowerCase();
+            if (!key) {
+              mergedUsers.push(lu);
+              continue;
+            }
+            handled.add(key);
+            const cu = cloudByUser.get(key);
+            if (!cu) {
+              mergedUsers.push(lu);
+              continue;
+            }
+            const localTs = Number(lu.updatedAtMs || 0);
+            const cloudTs = Number(cu.updatedAtMs || 0);
+            mergedUsers.push(localTs >= cloudTs ? lu : cu);
+          }
+          for (const cu of cloudUsers) {
+            const key = String(cu.username || '').trim().toLowerCase();
+            if (key && !handled.has(key)) {
+              mergedUsers.push(cu);
+            }
+          }
+          saveStoredAuthUsers(mergedUsers);
           loadedKeys.push(spec.label);
           continue;
         }
@@ -487,18 +641,26 @@ export default function App() {
 
         if (spec.key === 'userProfile' && value && typeof value === 'object') {
           const incomingProfile = value as Partial<typeof userProfile>;
+          const appMedia = await loadAllAppMedia();
           const mergedProfile = {
             ...userProfileRef.current,
             ...incomingProfile,
             avatarUrl:
               incomingProfile.avatarUrl ||
-              (userProfileRef.current.avatarUrl?.startsWith('data:')
+              appMedia.profile_avatar ||
+              (isAnyDataUrl(userProfileRef.current.avatarUrl)
                 ? userProfileRef.current.avatarUrl
                 : ''),
           };
           setUserProfile(mergedProfile);
           try {
-            localStorage.setItem(spec.localStorageKey, JSON.stringify(mergedProfile));
+            localStorage.setItem(
+              spec.localStorageKey,
+              JSON.stringify({
+                ...mergedProfile,
+                avatarUrl: stripDataUrl(mergedProfile.avatarUrl),
+              })
+            );
           } catch {
             // ignore quota errors
           }
@@ -817,10 +979,10 @@ export default function App() {
 
     try {
       localStorage.setItem('siduk_dataset_version', 'custom-imported');
-      localStorage.setItem('siduk_students', JSON.stringify(merged));
     } catch {
       // ignore storage quota errors
     }
+    safeSaveStudentsTextOnly(merged);
     setStudents(merged);
 
     // Sync classes student counts & add any newly detected rombels while keeping assigned homeroom teachers
@@ -934,6 +1096,12 @@ export default function App() {
   };
 
   const handleUpdateStudent = (updatedStudent: Student) => {
+    if (updatedStudent.id && isAnyDataUrl(updatedStudent.photoUrl)) {
+      void saveStudentPhoto(updatedStudent.id, 'masuk', updatedStudent.photoUrl);
+    }
+    if (updatedStudent.id && isAnyDataUrl(updatedStudent.photoUrlTamat)) {
+      void saveStudentPhoto(updatedStudent.id, 'tamat', updatedStudent.photoUrlTamat);
+    }
     setStudents((prev) =>
       prev.map((s) => (s.id === updatedStudent.id ? updatedStudent : s))
     );
@@ -1031,6 +1199,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
+    void clearAllMedia();
     setStudents([]);
     const clearedClasses = classesRef.current.map((c) => ({
       ...c,
@@ -1156,7 +1325,14 @@ export default function App() {
               students={students}
               schoolSettings={schoolSettings}
               classes={classes}
-              onUpdateStudents={(updated) => setStudents(updated)}
+              onUpdateStudents={(updated) => {
+                const photoEntries = extractDataPhotosFromStudents(updated);
+                if (photoEntries.length > 0) {
+                  void saveStudentPhotosBatch(photoEntries);
+                }
+                studentsRef.current = updated;
+                setStudents(updated);
+              }}
               onNavigate={(menu) => setCurrentMenu(menu)}
               onOpenStudent={(student) => setPreviewStudent(student)}
             />
@@ -1365,8 +1541,21 @@ export default function App() {
               currentUser={userProfile}
               onUpdateProfile={(updated) => {
                 const newProfile = { ...userProfile, ...updated };
+                if (isAnyDataUrl(newProfile.avatarUrl)) {
+                  void saveAppMedia('profile_avatar', newProfile.avatarUrl);
+                }
                 setUserProfile(newProfile);
-                localStorage.setItem('siduk_user_profile', JSON.stringify(newProfile));
+                try {
+                  localStorage.setItem(
+                    'siduk_user_profile',
+                    JSON.stringify({
+                      ...newProfile,
+                      avatarUrl: stripDataUrl(newProfile.avatarUrl),
+                    })
+                  );
+                } catch {
+                  // ignore storage errors
+                }
                 addAuditLog('Perbarui Profil Pengguna', `Nama: ${updated.fullName}, Jabatan: ${updated.jabatan}`);
                 scheduleDatasetCloudSync('userProfile', () => newProfile);
               }}

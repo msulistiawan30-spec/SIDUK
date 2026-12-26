@@ -29,6 +29,7 @@ import {
   Info,
 } from 'lucide-react';
 import { Student, SchoolSettings, SchoolClass } from '../types';
+import { compressImageFile, saveStudentPhotosBatch, isAnyDataUrl } from '../utils/mediaStorage';
 
 interface UploadFotoMassalViewProps {
   students: Student[];
@@ -226,13 +227,12 @@ export const UploadFotoMassalView: React.FC<UploadFotoMassalViewProps> = ({
         continue;
       }
 
-      // Read as Data URL
-      const dataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => resolve((e.target?.result as string) || '');
-        reader.onerror = () => resolve('');
-        reader.readAsDataURL(file);
-      });
+      // Compress photo so thousands fit smoothly in IndexedDB and print crisply
+      const dataUrl = await compressImageFile(file, {
+        maxWidth: 420,
+        maxHeight: 560,
+        quality: 0.82,
+      }).catch(() => '');
 
       if (!dataUrl) continue;
 
@@ -240,7 +240,7 @@ export const UploadFotoMassalView: React.FC<UploadFotoMassalViewProps> = ({
       newItems.push({
         id: `photo-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
         fileName: file.name,
-        fileSize: file.size,
+        fileSize: Math.round((dataUrl.length * 3) / 4),
         dataUrl,
         matchedStudentId: match.studentId,
         matchType: match.type,
@@ -332,13 +332,23 @@ export const UploadFotoMassalView: React.FC<UploadFotoMassalViewProps> = ({
   /**
    * Save and Apply all matched photos to Students
    */
-  const handleSaveAllPhotos = () => {
+  const handleSaveAllPhotos = async () => {
     const validMatches = photoQueue.filter((p) => p.matchedStudentId && p.dataUrl);
 
     if (validMatches.length === 0) {
-      alert('Belum ada foto yang cocok atau terpetakan ke peserta didik. Silakan pilih peserta didik secara manual.');
+      showToast('Belum ada foto yang cocok atau terpetakan ke peserta didik. Silakan pilih peserta didik secara manual.');
       return;
     }
+
+    const entriesToStore = validMatches
+      .filter((p) => p.matchedStudentId && isAnyDataUrl(p.dataUrl))
+      .map((p) => ({
+        studentId: p.matchedStudentId as string,
+        slot: targetSlot,
+        dataUrl: p.dataUrl,
+      }));
+
+    const dbSaved = await saveStudentPhotosBatch(entriesToStore);
 
     const updated = students.map((s) => {
       const match = validMatches.find((p) => p.matchedStudentId === s.id);
@@ -353,10 +363,16 @@ export const UploadFotoMassalView: React.FC<UploadFotoMassalViewProps> = ({
     });
 
     onUpdateStudents(updated);
+    if (!dbSaved) {
+      showToast(
+        'Peringatan: Foto tampil sementara, namun gagal tersimpan permanen di penyimpanan browser. Pastikan ruang penyimpanan perangkat cukup dan bukan mode privat.'
+      );
+      return;
+    }
     showToast(
-      `✓ Selamat! Berhasil memperbarui pas foto ${targetSlot === 'masuk' ? 'awal masuk' : 'tamat/ijazah'} untuk ${
+      `✓ Berhasil menyimpan pas foto ${targetSlot === 'masuk' ? 'awal masuk' : 'tamat/ijazah'} untuk ${
         validMatches.length
-      } peserta didik. Data telah disimpan secara permanen ke Buku Induk!`
+      } peserta didik secara permanen di penyimpanan lokal browser (IndexedDB)!`
     );
   };
 

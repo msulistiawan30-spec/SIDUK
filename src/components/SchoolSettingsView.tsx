@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { SchoolSettings, Student } from '../types';
+import { compressImageFile, saveAppMedia, stripDataUrl, isAnyDataUrl } from '../utils/mediaStorage';
 import {
   Building,
   Save,
@@ -116,28 +117,55 @@ export const SchoolSettingsView: React.FC<SchoolSettingsViewProps> = ({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isAnyDataUrl(formData.logoUrl)) void saveAppMedia('school_logo', formData.logoUrl);
+    if (isAnyDataUrl(formData.stampUrl)) void saveAppMedia('school_stamp', formData.stampUrl);
+    if (isAnyDataUrl(formData.signatureUrl)) void saveAppMedia('school_signature', formData.signatureUrl);
     onSaveSettings(formData);
-    localStorage.setItem('siduk_school_settings', JSON.stringify(formData));
+    try {
+      const compactSettings = {
+        ...formData,
+        logoUrl: stripDataUrl(formData.logoUrl),
+        stampUrl: stripDataUrl(formData.stampUrl),
+        signatureUrl: stripDataUrl(formData.signatureUrl),
+      };
+      localStorage.setItem('siduk_school_settings', JSON.stringify(compactSettings));
+    } catch {
+      // ignore storage errors
+    }
     setSaveToast('Perubahan identitas dan konfigurasi instansi berhasil disimpan!');
     setTimeout(() => setSaveToast(''), 3500);
   };
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     field: 'logoUrl' | 'stampUrl' | 'signatureUrl'
   ) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        alert('Ukuran file maksimal adalah 2MB.');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        setFormData((prev) => ({ ...prev, [field]: result }));
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setSaveToast('Ukuran file maksimal adalah 5MB.');
+      setTimeout(() => setSaveToast(''), 3500);
+      return;
+    }
+    try {
+      const compressed = await compressImageFile(file, {
+        maxWidth: 480,
+        maxHeight: 480,
+        preserveAlpha: true,
+        quality: 0.85,
+      });
+      if (!compressed) return;
+      const mediaKey =
+        field === 'logoUrl'
+          ? 'school_logo'
+          : field === 'stampUrl'
+            ? 'school_stamp'
+            : 'school_signature';
+      void saveAppMedia(mediaKey, compressed);
+      setFormData((prev) => ({ ...prev, [field]: compressed }));
+    } catch {
+      setSaveToast('Gagal memproses file gambar.');
+      setTimeout(() => setSaveToast(''), 3500);
     }
   };
 

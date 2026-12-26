@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Student, ProgramKeahlian, SchoolClass, SchoolSettings } from '../types';
 import { resolveStudentBiodata } from '../utils/studentBiodata';
+import { compressImageFile, saveStudentPhoto, isAnyDataUrl } from '../utils/mediaStorage';
 import {
   Calendar,
   Clock,
@@ -229,14 +230,23 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
     return () => clearInterval(interval);
   }, []);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData((prev) => ({ ...prev, photoUrl: reader.result as string }));
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, {
+        maxWidth: 420,
+        maxHeight: 560,
+        quality: 0.82,
+      });
+      if (compressed) {
+        setFormData((prev) => ({ ...prev, photoUrl: compressed }));
+        if (formData.id) {
+          void saveStudentPhoto(formData.id, 'masuk', compressed);
+        }
+      }
+    } catch {
+      // ignore invalid image
     }
   };
 
@@ -286,6 +296,12 @@ export const StudentEditView: React.FC<StudentEditViewProps> = ({
 
   const handleFormSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (formData.id && isAnyDataUrl(formData.photoUrl)) {
+      void saveStudentPhoto(formData.id, 'masuk', formData.photoUrl);
+    }
+    if (formData.id && isAnyDataUrl(formData.photoUrlTamat)) {
+      void saveStudentPhoto(formData.id, 'tamat', formData.photoUrlTamat);
+    }
     onSave(formData);
   };
 
